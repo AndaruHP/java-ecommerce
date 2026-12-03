@@ -1,0 +1,17 @@
+target/
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.apt_generated
+.factorypath
+.springBeans
+.sts4-cache
+.vscode/
+*.class
+.DS_Store
+.env
+HELP.md

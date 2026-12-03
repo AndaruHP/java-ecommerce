@@ -1,0 +1,34 @@
+package com.andaru.ecommerce.catalog.adapter.in.web;
+
+import com.andaru.ecommerce.catalog.application.ProductService;
+import java.util.UUID;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/v1/products")
+public class ProductController {
+
+	private final ProductService products;
+
+	public ProductController(ProductService products) {
+		this.products = products;
+	}
+
+	@PostMapping
+	public ResponseEntity<ProductResponse> create(@RequestBody CreateProductRequest request) {
+		var created = products.create(request.name(), request.toSkus());
+		return ResponseEntity.status(HttpStatus.CREATED).body(ProductResponse.from(created));
+	}
+
+	@GetMapping("/{id}")
+	public ProductResponse get(@PathVariable UUID id) {
+		return ProductResponse.from(products.get(id));
+	}
+}

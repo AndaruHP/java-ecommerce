@@ -1,0 +1,51 @@
+package com.andaru.ecommerce.catalog.domain;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class ProductTest {
+
+	private static Sku sku(String code, String amount) {
+		return new Sku(code, Money.of(amount, "IDR"));
+	}
+
+	@Test
+	void createsProductWithSku() {
+		Product product = new Product(UUID.randomUUID(), " Ceramic mug ", List.of(sku("MUG-RED", "25000.00")));
+		assertEquals("Ceramic mug", product.name());
+		assertEquals(1, product.skus().size());
+		assertEquals("MUG-RED", product.skus().getFirst().code());
+	}
+
+	@Test
+	void rejectsBlankName() {
+		assertThrows(IllegalArgumentException.class,
+				() -> new Product(UUID.randomUUID(), "  ", List.of(sku("MUG-RED", "25000.00"))));
+	}
+
+	@Test
+	void rejectsEmptySkus() {
+		assertThrows(IllegalArgumentException.class,
+				() -> new Product(UUID.randomUUID(), "Mug", List.of()));
+	}
+
+	@Test
+	void rejectsDuplicateSkuCodes() {
+		assertThrows(IllegalArgumentException.class,
+				() -> new Product(UUID.randomUUID(), "Mug", List.of(sku("MUG-RED", "25000.00"), sku("MUG-RED", "30000.00"))));
+	}
+
+	@Test
+	void rejectsZeroPrice() {
+		assertThrows(IllegalArgumentException.class, () -> sku("MUG-RED", "0.00"));
+	}
+
+	@Test
+	void rejectsNegativePrice() {
+		assertThrows(IllegalArgumentException.class, () -> sku("MUG-RED", "-1.00"));
+	}
+}
