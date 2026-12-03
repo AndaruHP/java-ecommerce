@@ -1,0 +1,48 @@
+package com.andaru.ecommerce.catalog.adapter.out.persistence;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+import com.andaru.ecommerce.catalog.application.ProductNotFoundException;
+import com.andaru.ecommerce.catalog.application.ProductService;
+import com.andaru.ecommerce.catalog.domain.Money;
+import com.andaru.ecommerce.catalog.domain.Product;
+import com.andaru.ecommerce.catalog.domain.Sku;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mongodb.MongoDBContainer;
+
+@SpringBootTest
+@Testcontainers
+class ProductPersistenceIT {
+
+	@Container
+	@ServiceConnection
+	static MongoDBContainer mongo = new MongoDBContainer("mongo:8");
+
+	@Autowired
+	ProductService products;
+
+	@Test
+	void createThenGetRoundTripsMoney() {
+		Product created = products.create(
+				"Ceramic mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))));
+		Product found = products.get(created.id());
+		assertEquals(created.id(), found.id());
+		assertEquals("Ceramic mug", found.name());
+		assertEquals(Money.of("25000.00", "IDR"), found.skus().getFirst().price());
+	}
+
+	@Test
+	void missingProductThrows() {
+		assertThrows(
+				ProductNotFoundException.class,
+				() -> products.get(UUID.fromString("00000000-0000-0000-0000-000000000000")));
+	}
+}
