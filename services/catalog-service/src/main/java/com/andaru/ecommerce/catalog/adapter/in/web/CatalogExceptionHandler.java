@@ -1,20 +1,47 @@
 package com.andaru.ecommerce.catalog.adapter.in.web;
 
 import com.andaru.ecommerce.catalog.application.ProductNotFoundException;
-import org.springframework.http.ResponseEntity;
+import java.util.List;
+import java.util.Map;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 @RestControllerAdvice
+@Order(Ordered.HIGHEST_PRECEDENCE)
 class CatalogExceptionHandler {
 
 	@ExceptionHandler(ProductNotFoundException.class)
-	ResponseEntity<Void> notFound() {
-		return ResponseEntity.notFound().build();
+	ProblemDetail notFound(ProductNotFoundException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+		problem.setTitle("Product Not Found");
+		return problem;
+	}
+
+	@ExceptionHandler(MethodArgumentNotValidException.class)
+	ProblemDetail invalidBody(MethodArgumentNotValidException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, "Validation failed");
+		problem.setTitle("Bad Request");
+		problem.setProperty("errors", fieldErrors(exception));
+		return problem;
 	}
 
 	@ExceptionHandler(IllegalArgumentException.class)
-	ResponseEntity<String> badRequest(IllegalArgumentException exception) {
-		return ResponseEntity.badRequest().body(exception.getMessage());
+	ProblemDetail badRequest(IllegalArgumentException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+		problem.setTitle("Bad Request");
+		return problem;
+	}
+
+	private static List<Map<String, String>> fieldErrors(MethodArgumentNotValidException exception) {
+		return exception.getBindingResult().getFieldErrors().stream()
+				.map(error -> Map.of(
+						"field", error.getField(),
+						"message", error.getDefaultMessage() != null ? error.getDefaultMessage() : "invalid"))
+				.toList();
 	}
 }

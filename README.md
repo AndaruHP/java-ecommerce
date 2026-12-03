@@ -2,6 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M1 hexagonal catalog-service** (in-memory storage).
+Current milestone: **M2 Bean Validation and ProblemDetail**.
 
-See [docs/learning/01-hexagonal-architecture.md](docs/learning/01-hexagonal-architecture.md) for the concept, the `Money` model, and how to run it.
+- [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
+- [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)

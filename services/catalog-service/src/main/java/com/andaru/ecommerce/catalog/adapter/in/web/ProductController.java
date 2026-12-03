@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.catalog.adapter.in.web;
 
 import com.andaru.ecommerce.catalog.application.ProductService;
+import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,7 +23,7 @@ public class ProductController {
 	}
 
 	@PostMapping
-	public ResponseEntity<ProductResponse> create(@RequestBody CreateProductRequest request) {
+	public ResponseEntity<ProductResponse> create(@Valid @RequestBody CreateProductRequest request) {
 		var created = products.create(request.name(), request.toSkus());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ProductResponse.from(created));
 	}
