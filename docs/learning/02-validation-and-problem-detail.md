@@ -39,7 +39,7 @@ Bean Validation and ProblemDetail are the HTTP contract. Domain constructors sta
 - Annotations: `adapter/in/web/ProductApi.java` (request records only — responses are not validated)
 - `@Valid` on `ProductController.create`
 - `adapter/in/web/CatalogExceptionHandler.java` maps exceptions to `ProblemDetail`
-- `spring.mvc.problemdetails.enabled=true` in `application.properties`
+- `spring.mvc.problemdetails.enabled: true` in `application.yml`
 
 Domain is unchanged.
 

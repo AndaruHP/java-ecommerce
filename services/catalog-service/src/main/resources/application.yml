@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: catalog-service
+  mvc:
+    problemdetails:
+      enabled: true
+  mongodb:
+    uri: mongodb://localhost:27017/catalog
+    representation:
+      uuid: standard
