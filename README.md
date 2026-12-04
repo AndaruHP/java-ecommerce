@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M7 basic CI**.
+Current milestone: **M8 relational adapter (inventory-service)**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -11,3 +11,4 @@ Current milestone: **M7 basic CI**.
 - [M5 ArchUnit](docs/learning/05-archunit.md)
 - [M6 OpenAPI and pagination](docs/learning/06-openapi-and-pagination.md)
 - [M7 basic CI](docs/learning/07-basic-ci.md)
+- [M8 relational adapter](docs/learning/08-relational-adapter.md)
