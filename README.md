@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M10 optimistic locking**.
+Current milestone: **M11 shared parent POM**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -14,3 +14,4 @@ Current milestone: **M10 optimistic locking**.
 - [M8 relational adapter](docs/learning/08-relational-adapter.md)
 - [M9 Flyway](docs/learning/09-flyway.md)
 - [M10 optimistic locking](docs/learning/10-optimistic-locking.md)
+- [M11 shared parent POM](docs/learning/11-parent-pom.md)

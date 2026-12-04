@@ -18,7 +18,9 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-          cache-dependency-path: services/catalog-service/pom.xml
+          cache-dependency-path: |
+            pom.xml
+            services/catalog-service/pom.xml
       - name: Test
         run: chmod +x mvnw && ./mvnw -B test
 
@@ -34,6 +36,8 @@ jobs:
           distribution: temurin
           java-version: "25"
           cache: maven
-          cache-dependency-path: services/inventory-service/pom.xml
+          cache-dependency-path: |
+            pom.xml
+            services/inventory-service/pom.xml
       - name: Test
         run: chmod +x mvnw && ./mvnw -B test
