@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 @Entity
 @Table(name = "stock_items")
@@ -17,6 +18,10 @@ class StockItemEntity {
 	@Column(nullable = false)
 	private int available;
 
+	@Version
+	@Column(nullable = false)
+	private long version;
+
 	protected StockItemEntity() {}
 
 	private StockItemEntity(String sku, int available) {
@@ -26,6 +31,10 @@ class StockItemEntity {
 
 	static StockItemEntity from(StockItem item) {
 		return new StockItemEntity(item.sku(), item.available());
+	}
+
+	void replaceAvailable(int available) {
+		this.available = available;
 	}
 
 	StockItem toDomain() {

@@ -15,6 +15,7 @@ import com.andaru.ecommerce.inventory.domain.StockItem;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -80,5 +81,19 @@ class StockControllerTest {
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(409))
 				.andExpect(jsonPath("$.title").value("Insufficient Stock"));
+	}
+
+	@Test
+	void reserveStaleVersionReturnsConflict() throws Exception {
+		when(stock.reserve("MUG-RED", 1)).thenThrow(new OptimisticLockingFailureException("stale"));
+		mvc.perform(post(STOCK + "/MUG-RED/reserve")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"quantity":1}
+								"""))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+				.andExpect(jsonPath("$.status").value(409))
+				.andExpect(jsonPath("$.title").value("Concurrent Update"));
 	}
 }

@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -24,9 +25,17 @@ class InventoryExceptionHandler {
 	}
 
 	@ExceptionHandler(InsufficientStockException.class)
-	ProblemDetail conflict(InsufficientStockException exception) {
+	ProblemDetail insufficient(InsufficientStockException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
 		problem.setTitle("Insufficient Stock");
+		return problem;
+	}
+
+	@ExceptionHandler(OptimisticLockingFailureException.class)
+	ProblemDetail concurrent(OptimisticLockingFailureException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(
+				HttpStatus.CONFLICT, "stock was updated by another request");
+		problem.setTitle("Concurrent Update");
 		return problem;
 	}
 

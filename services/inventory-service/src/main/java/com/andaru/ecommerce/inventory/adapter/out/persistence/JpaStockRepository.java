@@ -16,7 +16,9 @@ class JpaStockRepository implements StockRepository {
 
 	@Override
 	public StockItem save(StockItem item) {
-		return spring.save(StockItemEntity.from(item)).toDomain();
+		var entity = spring.findById(item.sku()).orElseGet(() -> StockItemEntity.from(item));
+		entity.replaceAvailable(item.available());
+		return spring.save(entity).toDomain();
 	}
 
 	@Override
