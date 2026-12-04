@@ -55,3 +55,5 @@ record ProductResponse(UUID id, String name, List<SkuResponse> skus) {
 				product.skus().stream().map(SkuResponse::from).toList());
 	}
 }
+
+record ProductPageResponse(List<ProductResponse> items, int page, int size, long totalElements) {}

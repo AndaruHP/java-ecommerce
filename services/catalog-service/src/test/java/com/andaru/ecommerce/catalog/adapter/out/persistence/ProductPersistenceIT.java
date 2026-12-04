@@ -45,4 +45,15 @@ class ProductPersistenceIT {
 				ProductNotFoundException.class,
 				() -> products.get(UUID.fromString("00000000-0000-0000-0000-000000000000")));
 	}
+
+	@Test
+	void listPagesByName() {
+		var sku = List.of(new Sku("MUG", Money.of("10000.00", "IDR")));
+		products.create("Beta mug", sku);
+		products.create("Alpha mug", sku);
+		var page = products.list(0, 1);
+		assertEquals(1, page.items().size());
+		assertEquals(2, page.totalElements());
+		assertEquals("Alpha mug", page.items().getFirst().name());
+	}
 }

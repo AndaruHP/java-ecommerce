@@ -1,5 +1,6 @@
 package com.andaru.ecommerce.catalog.adapter.out.persistence;
 
+import com.andaru.ecommerce.catalog.application.PagedProducts;
 import com.andaru.ecommerce.catalog.application.port.ProductRepository;
 import com.andaru.ecommerce.catalog.domain.Product;
 import java.util.Optional;
@@ -8,7 +9,10 @@ import org.bson.UuidRepresentation;
 import org.springframework.boot.mongodb.autoconfigure.MongoClientSettingsBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -29,6 +33,16 @@ class MongoProductRepository implements ProductRepository {
 	@Override
 	public Optional<Product> findById(UUID id) {
 		return Optional.ofNullable(mongo.findById(id, ProductDocument.class)).map(ProductDocument::toDomain);
+	}
+
+	@Override
+	public PagedProducts findPage(int page, int size) {
+		var pageable = PageRequest.of(page, size, Sort.by("name").ascending());
+		var items = mongo.find(new Query().with(pageable), ProductDocument.class).stream()
+				.map(ProductDocument::toDomain)
+				.toList();
+		long total = mongo.count(new Query(), ProductDocument.class);
+		return new PagedProducts(items, page, size, total);
 	}
 }
 

@@ -10,10 +10,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1/products")
+@RequestMapping(path = "/api/{version}/products", version = "1.0")
 public class ProductController {
 
 	private final ProductService products;
@@ -26,6 +27,17 @@ public class ProductController {
 	public ResponseEntity<ProductResponse> create(@Valid @RequestBody CreateProductRequest request) {
 		var created = products.create(request.name(), request.toSkus());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ProductResponse.from(created));
+	}
+
+	@GetMapping
+	public ProductPageResponse list(
+			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {
+		var result = products.list(page, size);
+		return new ProductPageResponse(
+				result.items().stream().map(ProductResponse::from).toList(),
+				result.page(),
+				result.size(),
+				result.totalElements());
 	}
 
 	@GetMapping("/{id}")

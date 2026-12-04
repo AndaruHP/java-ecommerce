@@ -7,8 +7,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.andaru.ecommerce.catalog.application.PagedProducts;
 import com.andaru.ecommerce.catalog.application.ProductNotFoundException;
 import com.andaru.ecommerce.catalog.application.ProductService;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,7 @@ import org.springframework.test.web.servlet.MockMvc;
 class ProductControllerTest {
 
 	private static final MediaType PROBLEM_JSON = MediaType.parseMediaType("application/problem+json");
+	private static final String PRODUCTS = "/api/1.0/products";
 
 	@Autowired
 	private MockMvc mvc;
@@ -30,7 +33,7 @@ class ProductControllerTest {
 
 	@Test
 	void createRejectsBlankNameWithProblemDetail() throws Exception {
-		mvc.perform(post("/api/v1/products")
+		mvc.perform(post(PRODUCTS)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"name":"","skus":[{"code":"MUG-RED","price":{"amount":"25000.00","currency":"IDR"}}]}
@@ -46,10 +49,21 @@ class ProductControllerTest {
 	void getMissingProductReturnsProblemDetail() throws Exception {
 		var id = UUID.fromString("00000000-0000-0000-0000-000000000000");
 		when(products.get(id)).thenThrow(new ProductNotFoundException(id));
-		mvc.perform(get("/api/v1/products/{id}", id))
+		mvc.perform(get(PRODUCTS + "/{id}", id))
 				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.title").value("Product Not Found"));
+	}
+
+	@Test
+	void listReturnsPage() throws Exception {
+		when(products.list(0, 20)).thenReturn(new PagedProducts(List.of(), 0, 20, 0));
+		mvc.perform(get(PRODUCTS))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.items").isArray())
+				.andExpect(jsonPath("$.page").value(0))
+				.andExpect(jsonPath("$.size").value(20))
+				.andExpect(jsonPath("$.totalElements").value(0));
 	}
 }

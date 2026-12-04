@@ -4,7 +4,14 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+    apiversion:
+      use:
+        path-segment: 1
   mongodb:
     uri: mongodb://localhost:27017/catalog
     representation:
       uuid: standard
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
