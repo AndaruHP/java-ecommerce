@@ -13,3 +13,25 @@ server:
 
 inventory:
   base-url: http://localhost:8081
+
+resilience4j:
+  retry:
+    instances:
+      inventory:
+        maxAttempts: 3
+        waitDuration: 100ms
+        retryExceptions:
+          - org.springframework.web.client.ResourceAccessException
+          - org.springframework.web.client.RestClientResponseException
+        ignoreExceptions:
+          - com.andaru.ecommerce.order.application.InventoryRejectedException
+          - io.github.resilience4j.circuitbreaker.CallNotPermittedException
+  circuitbreaker:
+    instances:
+      inventory:
+        slidingWindowSize: 6
+        minimumNumberOfCalls: 4
+        failureRateThreshold: 50
+        waitDurationInOpenState: 5s
+        ignoreExceptions:
+          - com.andaru.ecommerce.order.application.InventoryRejectedException

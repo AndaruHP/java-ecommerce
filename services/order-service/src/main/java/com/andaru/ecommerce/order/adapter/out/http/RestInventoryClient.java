@@ -2,6 +2,8 @@ package com.andaru.ecommerce.order.adapter.out.http;
 
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
+import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -18,6 +20,8 @@ class RestInventoryClient implements InventoryClient {
 	}
 
 	@Override
+	@Retry(name = "inventory")
+	@CircuitBreaker(name = "inventory")
 	public void reserve(String sku, int quantity) {
 		restClient
 				.post()

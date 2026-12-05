@@ -2,6 +2,7 @@ package com.andaru.ecommerce.order.adapter.in.web;
 
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.Ordered;
@@ -28,6 +29,14 @@ class OrderExceptionHandler {
 	ProblemDetail rejected(InventoryRejectedException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
 		problem.setTitle("Inventory Rejected");
+		return problem;
+	}
+
+	@ExceptionHandler(CallNotPermittedException.class)
+	ProblemDetail circuitOpen(CallNotPermittedException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(
+				HttpStatus.SERVICE_UNAVAILABLE, "inventory-service circuit is open");
+		problem.setTitle("Inventory Circuit Open");
 		return problem;
 	}
 

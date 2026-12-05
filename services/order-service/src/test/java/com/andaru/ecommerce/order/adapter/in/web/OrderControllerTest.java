@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderService;
 import com.andaru.ecommerce.order.domain.Order;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,5 +57,21 @@ class OrderControllerTest {
 				.andExpect(status().isConflict())
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
 				.andExpect(jsonPath("$.title").value("Inventory Rejected"));
+	}
+
+	@Test
+	void placeWhenCircuitOpenReturnsServiceUnavailable() throws Exception {
+		var breaker = CircuitBreaker.ofDefaults("inventory");
+		breaker.transitionToOpenState();
+		when(orders.place("MUG-RED", 1))
+				.thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
+		mvc.perform(post(ORDERS)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"sku":"MUG-RED","quantity":1}
+								"""))
+				.andExpect(status().isServiceUnavailable())
+				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+				.andExpect(jsonPath("$.title").value("Inventory Circuit Open"));
 	}
 }
