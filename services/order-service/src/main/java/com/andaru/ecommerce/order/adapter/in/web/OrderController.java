@@ -5,6 +5,7 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -23,12 +24,14 @@ public class OrderController {
 	}
 
 	@PostMapping
+	@PreAuthorize("hasRole('customer')")
 	public ResponseEntity<OrderResponse> place(@Valid @RequestBody PlaceOrderRequest request) {
 		var created = orders.place(request.sku(), request.quantity());
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 
 	@GetMapping("/{id}")
+	@PreAuthorize("hasRole('customer')")
 	public OrderResponse get(@PathVariable UUID id) {
 		return OrderResponse.from(orders.get(id));
 	}

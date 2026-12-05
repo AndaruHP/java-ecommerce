@@ -14,6 +14,11 @@ spring:
     uri: mongodb://localhost:27017/catalog
     representation:
       uuid: standard
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/marketplace
 
 springdoc:
   swagger-ui:

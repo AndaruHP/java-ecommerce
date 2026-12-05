@@ -10,6 +10,11 @@ orders:
 spring:
   application:
     name: gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/marketplace
   cloud:
     gateway:
       server:

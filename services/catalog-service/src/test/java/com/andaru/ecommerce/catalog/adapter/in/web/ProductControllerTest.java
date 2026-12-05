@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.catalog.adapter.in.web;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -15,11 +16,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = ProductController.class)
+@Import(SecurityConfig.class)
 class ProductControllerTest {
 
 	private static final MediaType PROBLEM_JSON = MediaType.parseMediaType("application/problem+json");
@@ -31,9 +36,13 @@ class ProductControllerTest {
 	@MockitoBean
 	private ProductService products;
 
+	@MockitoBean
+	private JwtDecoder jwtDecoder;
+
 	@Test
 	void createRejectsBlankNameWithProblemDetail() throws Exception {
 		mvc.perform(post(PRODUCTS)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_seller")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"name":"","skus":[{"code":"MUG-RED","price":{"amount":"25000.00","currency":"IDR"}}]}
@@ -43,6 +52,27 @@ class ProductControllerTest {
 				.andExpect(jsonPath("$.status").value(400))
 				.andExpect(jsonPath("$.title").value("Bad Request"))
 				.andExpect(jsonPath("$.errors[0].field").value("name"));
+	}
+
+	@Test
+	void createWithoutTokenIsUnauthorized() throws Exception {
+		mvc.perform(post(PRODUCTS)
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Mug","skus":[{"code":"MUG-RED","price":{"amount":"25000.00","currency":"IDR"}}]}
+								"""))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void createAsCustomerIsForbidden() throws Exception {
+		mvc.perform(post(PRODUCTS)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Mug","skus":[{"code":"MUG-RED","price":{"amount":"25000.00","currency":"IDR"}}]}
+								"""))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test

@@ -2,6 +2,7 @@ package com.andaru.ecommerce.inventory.adapter.in.web;
 
 import com.andaru.ecommerce.inventory.application.StockService;
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,11 +22,13 @@ public class StockController {
 	}
 
 	@PutMapping("/{sku}")
+	@PreAuthorize("hasAnyRole('seller', 'admin')")
 	public StockResponse upsert(@PathVariable String sku, @Valid @RequestBody UpsertStockRequest request) {
 		return StockResponse.from(stock.upsert(sku, request.available()));
 	}
 
 	@GetMapping("/{sku}")
+	@PreAuthorize("hasAnyRole('seller', 'admin')")
 	public StockResponse get(@PathVariable String sku) {
 		return StockResponse.from(stock.get(sku));
 	}

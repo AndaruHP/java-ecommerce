@@ -13,14 +13,22 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webtestclient.autoconfigure.AutoConfigureWebTestClient;
 import org.springframework.cloud.gateway.route.RouteLocator;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.ReactiveJwtDecoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
+import reactor.core.publisher.Mono;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@AutoConfigureWebTestClient
+@AutoConfigureWebTestClient(timeout = "15s")
+@Import(GatewayRoutingTest.TestJwt.class)
 class GatewayRoutingTest {
 
 	private static final HttpServer CATALOG = startCatalog();
@@ -48,7 +56,7 @@ class GatewayRoutingTest {
 	}
 
 	@Test
-	void proxiesCatalogProducts() {
+	void proxiesCatalogProductsWithoutToken() {
 		http.get()
 				.uri("/api/1.0/products/MUG-RED")
 				.exchange()
@@ -71,6 +79,17 @@ class GatewayRoutingTest {
 				.valueEquals("Access-Control-Allow-Origin", "http://localhost:3000");
 	}
 
+	@Test
+	void placeOrderWithoutTokenIsUnauthorized() {
+		http.post()
+				.uri("/api/1.0/orders")
+				.contentType(MediaType.APPLICATION_JSON)
+				.bodyValue("{\"sku\":\"MUG-RED\",\"quantity\":1}")
+				.exchange()
+				.expectStatus()
+				.isUnauthorized();
+	}
+
 	private static HttpServer startCatalog() {
 		try {
 			var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
@@ -86,6 +105,14 @@ class GatewayRoutingTest {
 			return server;
 		} catch (IOException exception) {
 			throw new IllegalStateException(exception);
+		}
+	}
+
+	@TestConfiguration
+	static class TestJwt {
+		@Bean
+		ReactiveJwtDecoder reactiveJwtDecoder() {
+			return token -> Mono.just(Jwt.withTokenValue(token).header("alg", "none").claim("sub", "test").build());
 		}
 	}
 }

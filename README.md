@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M14 Spring Cloud Gateway**.
+Current milestone: **M15 Keycloak and JWT**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -18,3 +18,4 @@ Current milestone: **M14 Spring Cloud Gateway**.
 - [M12 service-to-service REST](docs/learning/12-sync-rest.md)
 - [M13 Resilience4j](docs/learning/13-resilience4j.md)
 - [M14 Spring Cloud Gateway](docs/learning/14-spring-cloud-gateway.md)
+- [M15 Keycloak and JWT](docs/learning/15-keycloak-jwt.md)

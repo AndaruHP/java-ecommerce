@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.inventory.adapter.in.web;
 
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -15,12 +16,16 @@ import com.andaru.ecommerce.inventory.domain.StockItem;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = StockController.class)
+@Import(SecurityConfig.class)
 class StockControllerTest {
 
 	private static final MediaType PROBLEM_JSON = MediaType.parseMediaType("application/problem+json");
@@ -32,9 +37,13 @@ class StockControllerTest {
 	@MockitoBean
 	private StockService stock;
 
+	@MockitoBean
+	private JwtDecoder jwtDecoder;
+
 	@Test
 	void upsertRejectsNegativeAvailable() throws Exception {
 		mvc.perform(put(STOCK + "/MUG-RED")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_seller")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"available":-1}
@@ -49,11 +58,17 @@ class StockControllerTest {
 	@Test
 	void getMissingSkuReturnsProblemDetail() throws Exception {
 		when(stock.get("NOPE")).thenThrow(new StockNotFoundException("NOPE"));
-		mvc.perform(get(STOCK + "/NOPE"))
+		mvc.perform(get(STOCK + "/NOPE").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_seller"))))
 				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
 				.andExpect(jsonPath("$.title").value("Stock Not Found"));
+	}
+
+	@Test
+	void getAsCustomerIsForbidden() throws Exception {
+		mvc.perform(get(STOCK + "/MUG-RED").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
+				.andExpect(status().isForbidden());
 	}
 
 	@Test
