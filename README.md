@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M13 Resilience4j**.
+Current milestone: **M14 Spring Cloud Gateway**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -17,3 +17,4 @@ Current milestone: **M13 Resilience4j**.
 - [M11 shared parent POM](docs/learning/11-parent-pom.md)
 - [M12 service-to-service REST](docs/learning/12-sync-rest.md)
 - [M13 Resilience4j](docs/learning/13-resilience4j.md)
+- [M14 Spring Cloud Gateway](docs/learning/14-spring-cloud-gateway.md)
