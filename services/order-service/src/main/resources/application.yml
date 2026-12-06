@@ -8,13 +8,19 @@ spring:
       use:
         path-segment: 1
 
+  datasource:
+    url: jdbc:postgresql://localhost:5432/orders
+    username: orders
+    password: orders
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   kafka:
     bootstrap-servers: localhost:9092
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
-      properties:
-        "[spring.json.add.type.headers]": false
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
   security:
     oauth2:
       resourceserver:
@@ -37,6 +43,9 @@ server:
 inventory:
   base-url: http://localhost:8081
   oauth2: true
+
+outbox:
+  poll-delay-ms: 500
 
 resilience4j:
   retry:

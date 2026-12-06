@@ -9,23 +9,30 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
+import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @Testcontainers
-@TestPropertySource(properties = "inventory.oauth2=false")
+@TestPropertySource(properties = {"inventory.oauth2=false", "spring.task.scheduling.enabled=false"})
 class OrderPlacedPublisherIT {
+
+	@Container
+	@ServiceConnection
+	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
 
 	@Container
 	@ServiceConnection
@@ -34,6 +41,12 @@ class OrderPlacedPublisherIT {
 	@Autowired
 	OrderService orders;
 
+	@Autowired
+	OutboxPoller poller;
+
+	@Autowired
+	JdbcTemplate jdbc;
+
 	@MockitoBean
 	InventoryClient inventory;
 
@@ -41,10 +54,32 @@ class OrderPlacedPublisherIT {
 	JwtDecoder jwtDecoder;
 
 	@Test
-	void placePublishesJsonToOrderPlacedTopic() {
+	void placeWritesOutboxThenPollerPublishes() {
 		var placed = orders.place("MUG-RED", 2);
-		// ServiceConnection wires KafkaTemplate; yaml still says localhost:9092.
-		try (var consumer = new KafkaConsumer<String, String>(Map.of(
+		assertEquals(1, unpublished());
+
+		try (var consumer = consumer()) {
+			consumer.subscribe(List.of(OrderPlacedMessage.TOPIC));
+			assertEquals(0, poll(consumer, Duration.ofSeconds(2)).count());
+
+			poller.publishBatch();
+			assertEquals(0, unpublished());
+
+			var records = poll(consumer, Duration.ofSeconds(15));
+			assertTrue(records.count() >= 1);
+			var record = records.iterator().next();
+			assertEquals(placed.id().toString(), record.key());
+			assertTrue(record.value().contains(placed.id().toString()));
+			assertTrue(record.value().contains("MUG-RED"));
+		}
+	}
+
+	private int unpublished() {
+		return jdbc.queryForObject("select count(*) from outbox where published_at is null", Integer.class);
+	}
+
+	private KafkaConsumer<String, String> consumer() {
+		return new KafkaConsumer<>(Map.of(
 				ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
 				kafka.getBootstrapServers(),
 				ConsumerConfig.GROUP_ID_CONFIG,
@@ -54,21 +89,18 @@ class OrderPlacedPublisherIT {
 				ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG,
 				StringDeserializer.class,
 				ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG,
-				StringDeserializer.class))) {
-			consumer.subscribe(List.of(KafkaOrderEventPublisher.TOPIC));
-			org.apache.kafka.clients.consumer.ConsumerRecords<String, String> records = null;
-			var deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
-			while (System.nanoTime() < deadline) {
-				records = consumer.poll(Duration.ofMillis(500));
-				if (records.count() > 0) {
-					break;
-				}
+				StringDeserializer.class));
+	}
+
+	private static ConsumerRecords<String, String> poll(KafkaConsumer<String, String> consumer, Duration wait) {
+		ConsumerRecords<String, String> records = ConsumerRecords.empty();
+		var deadline = System.nanoTime() + wait.toNanos();
+		while (System.nanoTime() < deadline) {
+			records = consumer.poll(Duration.ofMillis(500));
+			if (records.count() > 0) {
+				return records;
 			}
-			assertTrue(records != null && records.count() >= 1);
-			var record = records.iterator().next();
-			assertEquals(placed.id().toString(), record.key());
-			assertTrue(record.value().contains(placed.id().toString()));
-			assertTrue(record.value().contains("MUG-RED"));
 		}
+		return records;
 	}
 }
