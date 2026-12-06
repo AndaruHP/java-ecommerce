@@ -24,7 +24,9 @@ class SecurityConfig {
 	SecurityFilterChain api(HttpSecurity http) throws Exception {
 		return http.csrf(csrf -> csrf.disable())
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.authorizeHttpRequests(auth -> auth.requestMatchers(HttpMethod.GET, "/api/*/products", "/api/*/products/**")
+				.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus")
+						.permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/*/products", "/api/*/products/**")
 						.permitAll()
 						.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
 						.permitAll()

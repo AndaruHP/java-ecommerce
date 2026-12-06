@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M21 retry and DLT**.
+Current milestone: **M22 metrics**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -25,3 +25,4 @@ Current milestone: **M21 retry and DLT**.
 - [M19 transactional outbox](docs/learning/19-transactional-outbox.md)
 - [M20 idempotency](docs/learning/20-idempotency.md)
 - [M21 retry and DLT](docs/learning/21-retry-dlt.md)
+- [M22 metrics](docs/learning/22-metrics.md)

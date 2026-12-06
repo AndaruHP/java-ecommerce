@@ -95,6 +95,11 @@ class GatewayRoutingTest {
 		http.get().uri("/api/1.0/me").exchange().expectStatus().isUnauthorized();
 	}
 
+	@Test
+	void actuatorHealthIsPublic() {
+		http.get().uri("/actuator/health").exchange().expectStatus().isOk();
+	}
+
 	private static HttpServer startCatalog() {
 		try {
 			var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
