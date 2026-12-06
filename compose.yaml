@@ -35,6 +35,7 @@ services:
       POSTGRES_DB: inventory
     volumes:
       - inventory_pg:/var/lib/postgresql/data
+      - ./deploy/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U inventory -d inventory"]
       interval: 5s

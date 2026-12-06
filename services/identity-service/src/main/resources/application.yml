@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: identity-service
+  mvc:
+    problemdetails:
+      enabled: true
+    apiversion:
+      use:
+        path-segment: 1
+  datasource:
+    url: jdbc:postgresql://localhost:5432/identity
+    username: identity
+    password: identity
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/marketplace
+
+server:
+  port: 8084

@@ -7,6 +7,9 @@ inventory:
 orders:
   uri: http://localhost:8082
 
+identity:
+  uri: http://localhost:8084
+
 spring:
   application:
     name: gateway
@@ -47,6 +50,10 @@ spring:
               uri: ${orders.uri}
               predicates:
                 - Path=/api/1.0/orders/**
+            - id: identity
+              uri: ${identity.uri}
+              predicates:
+                - Path=/api/1.0/me,/api/1.0/me/**,/api/1.0/seller-applications,/api/1.0/seller-applications/**
 
 server:
   port: 8080
