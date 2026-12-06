@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M23 distributed tracing**.
+Current milestone: **M24 structured logs**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -27,3 +27,4 @@ Current milestone: **M23 distributed tracing**.
 - [M21 retry and DLT](docs/learning/21-retry-dlt.md)
 - [M22 metrics](docs/learning/22-metrics.md)
 - [M23 distributed tracing](docs/learning/23-tracing.md)
+- [M24 structured logs](docs/learning/24-structured-logs.md)
