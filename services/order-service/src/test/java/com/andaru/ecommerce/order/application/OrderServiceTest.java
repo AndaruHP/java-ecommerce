@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.andaru.ecommerce.order.application.port.InventoryClient;
+import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.domain.Order;
 import org.junit.jupiter.api.Test;
@@ -19,8 +20,9 @@ class OrderServiceTest {
 	void placeReservesThenSaves() {
 		var orders = mock(OrderRepository.class);
 		var inventory = mock(InventoryClient.class);
+		var events = mock(OrderEventPublisher.class);
 		when(orders.save(any(Order.class))).thenAnswer(invocation -> invocation.getArgument(0));
-		var service = new OrderService(orders, inventory);
+		var service = new OrderService(orders, inventory, events);
 
 		Order placed = service.place("MUG-RED", 2);
 
@@ -28,18 +30,21 @@ class OrderServiceTest {
 		assertEquals(2, placed.quantity());
 		verify(inventory).reserve("MUG-RED", 2);
 		verify(orders).save(placed);
+		verify(events).orderPlaced(placed);
 	}
 
 	@Test
 	void placeDoesNotSaveWhenInventoryRejects() {
 		var orders = mock(OrderRepository.class);
 		var inventory = mock(InventoryClient.class);
+		var events = mock(OrderEventPublisher.class);
 		org.mockito.Mockito.doThrow(new InventoryRejectedException("MUG-RED", 409))
 				.when(inventory)
 				.reserve("MUG-RED", 2);
-		var service = new OrderService(orders, inventory);
+		var service = new OrderService(orders, inventory, events);
 
 		assertThrows(InventoryRejectedException.class, () -> service.place("MUG-RED", 2));
 		verify(orders, never()).save(any());
+		verify(events, never()).orderPlaced(any());
 	}
 }
