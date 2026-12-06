@@ -16,8 +16,8 @@ class JpaOutbox implements Outbox {
 	}
 
 	@Override
-	public void enqueue(String topic, String key, String payload) {
-		spring.save(OutboxEntity.queued(topic, key, payload));
+	public void enqueue(String topic, String key, String payload, String traceparent) {
+		spring.save(OutboxEntity.queued(topic, key, payload, traceparent));
 	}
 
 	@Override

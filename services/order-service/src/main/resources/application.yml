@@ -18,6 +18,8 @@ spring:
       ddl-auto: validate
   kafka:
     bootstrap-servers: localhost:9092
+    template:
+      observation-enabled: true
     producer:
       acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
@@ -54,6 +56,18 @@ management:
         enabled: true
       show-details: always
       show-components: always
+  tracing:
+    sampling:
+      probability: 1.0
+  otlp:
+    metrics:
+      export:
+        enabled: false
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: http://localhost:4318/v1/traces
   metrics:
     tags:
       application: ${spring.application.name}

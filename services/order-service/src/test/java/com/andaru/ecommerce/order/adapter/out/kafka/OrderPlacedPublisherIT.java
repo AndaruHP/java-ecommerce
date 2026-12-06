@@ -1,10 +1,13 @@
 package com.andaru.ecommerce.order.adapter.out.kafka;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.andaru.ecommerce.order.application.OrderService;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
+import io.micrometer.tracing.Tracer;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -27,7 +30,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @Testcontainers
-@TestPropertySource(properties = {"inventory.oauth2=false", "spring.task.scheduling.enabled=false"})
+@TestPropertySource(properties = {"inventory.oauth2=false", "spring.task.scheduling.enabled=false", "outbox.poll-delay-ms=3600000"})
 class OrderPlacedPublisherIT {
 
 	@Container
@@ -47,6 +50,9 @@ class OrderPlacedPublisherIT {
 	@Autowired
 	JdbcTemplate jdbc;
 
+	@Autowired
+	Tracer tracer;
+
 	@MockitoBean
 	InventoryClient inventory;
 
@@ -55,22 +61,34 @@ class OrderPlacedPublisherIT {
 
 	@Test
 	void placeWritesOutboxThenPollerPublishes() {
-		var placed = orders.place("MUG-RED", 2, "it-1");
-		assertEquals(1, unpublished());
+		var span = tracer.nextSpan().name("test-place").start();
+		try (var ignored = tracer.withSpan(span)) {
+			var placed = orders.place("MUG-RED", 2, "it-1");
+			assertEquals(1, unpublished());
+			var stored = jdbc.queryForObject("select traceparent from outbox", String.class);
+			assertNotNull(stored);
+			assertTrue(stored.startsWith("00-"));
+			var traceId = stored.split("-")[1];
 
-		try (var consumer = consumer()) {
-			consumer.subscribe(List.of(OrderPlacedMessage.TOPIC));
-			assertEquals(0, poll(consumer, Duration.ofSeconds(2)).count());
+			try (var consumer = consumer()) {
+				consumer.subscribe(List.of(OrderPlacedMessage.TOPIC));
+				assertEquals(0, poll(consumer, Duration.ofSeconds(2)).count());
 
-			poller.publishBatch();
-			assertEquals(0, unpublished());
+				poller.publishBatch();
+				assertEquals(0, unpublished());
 
-			var records = poll(consumer, Duration.ofSeconds(15));
-			assertTrue(records.count() >= 1);
-			var record = records.iterator().next();
-			assertEquals(placed.id().toString(), record.key());
-			assertTrue(record.value().contains(placed.id().toString()));
-			assertTrue(record.value().contains("MUG-RED"));
+				var records = poll(consumer, Duration.ofSeconds(15));
+				assertTrue(records.count() >= 1);
+				var record = records.iterator().next();
+				assertEquals(placed.id().toString(), record.key());
+				assertTrue(record.value().contains(placed.id().toString()));
+				assertTrue(record.value().contains("MUG-RED"));
+				var header = record.headers().lastHeader("traceparent");
+				assertNotNull(header);
+				assertTrue(new String(header.value(), StandardCharsets.UTF_8).contains(traceId));
+			}
+		} finally {
+			span.end();
 		}
 	}
 

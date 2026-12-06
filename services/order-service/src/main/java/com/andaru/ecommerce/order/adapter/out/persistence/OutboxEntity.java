@@ -24,6 +24,9 @@ class OutboxEntity {
 	@Column(nullable = false, columnDefinition = "TEXT")
 	private String payload;
 
+	@Column(length = 55)
+	private String traceparent;
+
 	@Column(name = "created_at", nullable = false)
 	private Instant createdAt;
 
@@ -32,17 +35,18 @@ class OutboxEntity {
 
 	protected OutboxEntity() {}
 
-	static OutboxEntity queued(String topic, String key, String payload) {
+	static OutboxEntity queued(String topic, String key, String payload, String traceparent) {
 		var entity = new OutboxEntity();
 		entity.id = UUID.randomUUID();
 		entity.topic = topic;
 		entity.messageKey = key;
 		entity.payload = payload;
+		entity.traceparent = traceparent;
 		entity.createdAt = Instant.now();
 		return entity;
 	}
 
 	Outbox.Message toMessage() {
-		return new Outbox.Message(id, topic, messageKey, payload);
+		return new Outbox.Message(id, topic, messageKey, payload, traceparent);
 	}
 }

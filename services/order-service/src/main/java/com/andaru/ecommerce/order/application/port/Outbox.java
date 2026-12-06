@@ -5,9 +5,9 @@ import java.util.UUID;
 
 public interface Outbox {
 
-	record Message(UUID id, String topic, String key, String payload) {}
+	record Message(UUID id, String topic, String key, String payload, String traceparent) {}
 
-	void enqueue(String topic, String key, String payload);
+	void enqueue(String topic, String key, String payload, String traceparent);
 
 	List<Message> claimUnpublished(int batch);
 
