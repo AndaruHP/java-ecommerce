@@ -1,20 +1,23 @@
 package com.andaru.ecommerce.inventory.application;
 
-import java.util.Set;
+import com.andaru.ecommerce.inventory.application.port.Inbox;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Service;
 
 @Service
 public class OrderPlacedHandler {
 
-	private final Set<UUID> heard = ConcurrentHashMap.newKeySet();
+	private final Inbox inbox;
+
+	public OrderPlacedHandler(Inbox inbox) {
+		this.inbox = inbox;
+	}
 
 	public void onPlaced(UUID orderId) {
-		heard.add(orderId);
+		inbox.record(orderId);
 	}
 
 	public boolean heard(UUID orderId) {
-		return heard.contains(orderId);
+		return inbox.contains(orderId);
 	}
 }

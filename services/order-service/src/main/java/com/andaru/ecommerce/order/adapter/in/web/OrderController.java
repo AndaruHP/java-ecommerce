@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -25,8 +26,10 @@ public class OrderController {
 
 	@PostMapping
 	@PreAuthorize("hasRole('customer')")
-	public ResponseEntity<OrderResponse> place(@Valid @RequestBody PlaceOrderRequest request) {
-		var created = orders.place(request.sku(), request.quantity());
+	public ResponseEntity<OrderResponse> place(
+			@RequestHeader("Idempotency-Key") String idempotencyKey,
+			@Valid @RequestBody PlaceOrderRequest request) {
+		var created = orders.place(request.sku(), request.quantity(), idempotencyKey);
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 

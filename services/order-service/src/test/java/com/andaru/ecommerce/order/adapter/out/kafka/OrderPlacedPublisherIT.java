@@ -55,7 +55,7 @@ class OrderPlacedPublisherIT {
 
 	@Test
 	void placeWritesOutboxThenPollerPublishes() {
-		var placed = orders.place("MUG-RED", 2);
+		var placed = orders.place("MUG-RED", 2, "it-1");
 		assertEquals(1, unpublished());
 
 		try (var consumer = consumer()) {

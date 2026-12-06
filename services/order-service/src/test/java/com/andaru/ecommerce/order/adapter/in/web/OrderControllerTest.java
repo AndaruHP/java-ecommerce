@@ -29,6 +29,7 @@ class OrderControllerTest {
 
 	private static final MediaType PROBLEM_JSON = MediaType.parseMediaType("application/problem+json");
 	private static final String ORDERS = "/api/1.0/orders";
+	private static final String KEY = "idem-1";
 
 	@Autowired
 	private MockMvc mvc;
@@ -42,9 +43,10 @@ class OrderControllerTest {
 	@Test
 	void placeReturnsCreated() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
-		when(orders.place("MUG-RED", 2)).thenReturn(new Order(id, "MUG-RED", 2));
+		when(orders.place("MUG-RED", 2, KEY)).thenReturn(new Order(id, "MUG-RED", 2));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.header("Idempotency-Key", KEY)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"sku":"MUG-RED","quantity":2}
@@ -57,9 +59,10 @@ class OrderControllerTest {
 
 	@Test
 	void placeWhenInventoryRejectsReturnsConflict() throws Exception {
-		when(orders.place("MUG-RED", 99)).thenThrow(new InventoryRejectedException("MUG-RED", 409));
+		when(orders.place("MUG-RED", 99, KEY)).thenThrow(new InventoryRejectedException("MUG-RED", 409));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.header("Idempotency-Key", KEY)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"sku":"MUG-RED","quantity":99}
@@ -73,10 +76,11 @@ class OrderControllerTest {
 	void placeWhenCircuitOpenReturnsServiceUnavailable() throws Exception {
 		var breaker = CircuitBreaker.ofDefaults("inventory");
 		breaker.transitionToOpenState();
-		when(orders.place("MUG-RED", 1))
+		when(orders.place("MUG-RED", 1, KEY))
 				.thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.header("Idempotency-Key", KEY)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"sku":"MUG-RED","quantity":1}
@@ -100,10 +104,22 @@ class OrderControllerTest {
 	void placeAsSellerIsForbidden() throws Exception {
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_seller")))
+						.header("Idempotency-Key", KEY)
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"sku":"MUG-RED","quantity":1}
 								"""))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	void placeWithoutIdempotencyKeyIsBadRequest() throws Exception {
+		mvc.perform(post(ORDERS)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"sku":"MUG-RED","quantity":1}
+								"""))
+				.andExpect(status().isBadRequest());
 	}
 }

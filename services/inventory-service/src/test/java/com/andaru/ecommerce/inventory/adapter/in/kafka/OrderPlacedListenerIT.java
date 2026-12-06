@@ -1,5 +1,6 @@
 package com.andaru.ecommerce.inventory.adapter.in.kafka;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.andaru.ecommerce.inventory.application.OrderPlacedHandler;
@@ -9,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -35,19 +37,23 @@ class OrderPlacedListenerIT {
 	@Autowired
 	OrderPlacedHandler heard;
 
+	@Autowired
+	JdbcTemplate jdbc;
+
 	@MockitoBean
 	JwtDecoder jwtDecoder;
 
 	@Test
-	void listenerRecordsOrderId() throws Exception {
+	void listenerRecordsOrderIdOnce() throws Exception {
 		var orderId = UUID.fromString("00000000-0000-4000-8000-000000000042");
-		kafkaTemplate
-				.send(OrderPlacedListener.TOPIC, orderId.toString(), new OrderPlacedMessage(orderId, "MUG-RED", 1))
-				.get();
+		var message = new OrderPlacedMessage(orderId, "MUG-RED", 1);
+		kafkaTemplate.send(OrderPlacedListener.TOPIC, orderId.toString(), message).get();
+		kafkaTemplate.send(OrderPlacedListener.TOPIC, orderId.toString(), message).get();
 		var deadline = System.nanoTime() + Duration.ofSeconds(15).toNanos();
 		while (System.nanoTime() < deadline && !heard.heard(orderId)) {
 			Thread.sleep(100);
 		}
 		assertTrue(heard.heard(orderId));
+		assertEquals(1, jdbc.queryForObject("select count(*) from inbox where event_id = ?", Integer.class, orderId));
 	}
 }

@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M19 transactional outbox**.
+Current milestone: **M20 idempotency**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -23,3 +23,4 @@ Current milestone: **M19 transactional outbox**.
 - [M17 ownership and machine auth](docs/learning/17-ownership-and-machine-auth.md)
 - [M18 Kafka JSON](docs/learning/18-kafka-json.md)
 - [M19 transactional outbox](docs/learning/19-transactional-outbox.md)
+- [M20 idempotency](docs/learning/20-idempotency.md)
