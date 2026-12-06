@@ -32,10 +32,11 @@ class ProductPersistenceIT {
 	@Test
 	void createThenGetRoundTripsMoney() {
 		Product created = products.create(
-				"Ceramic mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))));
+				"Ceramic mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))), "sub-bob");
 		Product found = products.get(created.id());
 		assertEquals(created.id(), found.id());
 		assertEquals("Ceramic mug", found.name());
+		assertEquals("sub-bob", found.sellerId());
 		assertEquals(Money.of("25000.00", "IDR"), found.skus().getFirst().price());
 	}
 
@@ -49,8 +50,8 @@ class ProductPersistenceIT {
 	@Test
 	void listPagesByName() {
 		var sku = List.of(new Sku("MUG", Money.of("10000.00", "IDR")));
-		products.create("Beta mug", sku);
-		products.create("Alpha mug", sku);
+		products.create("Beta mug", sku, "sub-bob");
+		products.create("Alpha mug", sku, "sub-bob");
 		var page = products.list(0, 1);
 		assertEquals(1, page.items().size());
 		assertEquals(2, page.totalElements());

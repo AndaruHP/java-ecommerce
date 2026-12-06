@@ -5,11 +5,13 @@ import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -26,8 +28,9 @@ public class ProductController {
 
 	@PostMapping
 	@PreAuthorize("hasAnyRole('seller', 'admin')")
-	public ResponseEntity<ProductResponse> create(@Valid @RequestBody CreateProductRequest request) {
-		var created = products.create(request.name(), request.toSkus());
+	public ResponseEntity<ProductResponse> create(
+			@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateProductRequest request) {
+		var created = products.create(request.name(), request.toSkus(), jwt.getSubject());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ProductResponse.from(created));
 	}
 

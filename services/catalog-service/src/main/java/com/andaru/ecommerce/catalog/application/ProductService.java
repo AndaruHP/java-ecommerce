@@ -18,8 +18,8 @@ public class ProductService {
 		this.products = products;
 	}
 
-	public Product create(String name, List<Sku> skus) {
-		return products.save(new Product(UUID.randomUUID(), name, skus));
+	public Product create(String name, List<Sku> skus, String sellerId) {
+		return products.save(new Product(UUID.randomUUID(), name, skus, sellerId));
 	}
 
 	public Product get(UUID id) {

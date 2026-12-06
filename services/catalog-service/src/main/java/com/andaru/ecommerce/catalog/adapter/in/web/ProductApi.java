@@ -46,12 +46,13 @@ record SkuResponse(String code, MoneyDto price) {
 	}
 }
 
-record ProductResponse(UUID id, String name, List<SkuResponse> skus) {
+record ProductResponse(UUID id, String name, String sellerId, List<SkuResponse> skus) {
 
 	static ProductResponse from(Product product) {
 		return new ProductResponse(
 				product.id(),
 				product.name(),
+				product.sellerId(),
 				product.skus().stream().map(SkuResponse::from).toList());
 	}
 }

@@ -15,8 +15,9 @@ class ProductTest {
 
 	@Test
 	void createsProductWithSku() {
-		Product product = new Product(UUID.randomUUID(), " Ceramic mug ", List.of(sku("MUG-RED", "25000.00")));
+		Product product = new Product(UUID.randomUUID(), " Ceramic mug ", List.of(sku("MUG-RED", "25000.00")), "sub-bob");
 		assertEquals("Ceramic mug", product.name());
+		assertEquals("sub-bob", product.sellerId());
 		assertEquals(1, product.skus().size());
 		assertEquals("MUG-RED", product.skus().getFirst().code());
 	}
@@ -24,19 +25,25 @@ class ProductTest {
 	@Test
 	void rejectsBlankName() {
 		assertThrows(IllegalArgumentException.class,
-				() -> new Product(UUID.randomUUID(), "  ", List.of(sku("MUG-RED", "25000.00"))));
+				() -> new Product(UUID.randomUUID(), "  ", List.of(sku("MUG-RED", "25000.00")), "sub-bob"));
 	}
 
 	@Test
 	void rejectsEmptySkus() {
 		assertThrows(IllegalArgumentException.class,
-				() -> new Product(UUID.randomUUID(), "Mug", List.of()));
+				() -> new Product(UUID.randomUUID(), "Mug", List.of(), "sub-bob"));
 	}
 
 	@Test
 	void rejectsDuplicateSkuCodes() {
 		assertThrows(IllegalArgumentException.class,
-				() -> new Product(UUID.randomUUID(), "Mug", List.of(sku("MUG-RED", "25000.00"), sku("MUG-RED", "30000.00"))));
+				() -> new Product(UUID.randomUUID(), "Mug", List.of(sku("MUG-RED", "25000.00"), sku("MUG-RED", "30000.00")), "sub-bob"));
+	}
+
+	@Test
+	void rejectsBlankSellerId() {
+		assertThrows(IllegalArgumentException.class,
+				() -> new Product(UUID.randomUUID(), "Mug", List.of(sku("MUG-RED", "25000.00")), "  "));
 	}
 
 	@Test

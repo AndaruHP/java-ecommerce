@@ -13,12 +13,23 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8180/realms/marketplace
+      client:
+        registration:
+          inventory:
+            provider: keycloak
+            client-id: order-service
+            client-secret: order-service-secret
+            authorization-grant-type: client_credentials
+        provider:
+          keycloak:
+            token-uri: http://localhost:8180/realms/marketplace/protocol/openid-connect/token
 
 server:
   port: 8082
 
 inventory:
   base-url: http://localhost:8081
+  oauth2: true
 
 resilience4j:
   retry:

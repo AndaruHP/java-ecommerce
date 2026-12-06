@@ -18,7 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.client.MockRestServiceServer;
 
 @RestClientTest(RestInventoryClient.class)
-@TestPropertySource(properties = "inventory.base-url=http://inventory.example")
+@TestPropertySource(properties = {"inventory.base-url=http://inventory.example", "inventory.oauth2=false"})
 class RestInventoryClientTest {
 
 	@Autowired

@@ -75,6 +75,7 @@ class StockControllerTest {
 	void reserveReturnsRemaining() throws Exception {
 		when(stock.reserve("MUG-RED", 2)).thenReturn(new StockItem("MUG-RED", 8));
 		mvc.perform(post(STOCK + "/MUG-RED/reserve")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"quantity":2}
@@ -85,9 +86,31 @@ class StockControllerTest {
 	}
 
 	@Test
+	void reserveWithoutTokenIsUnauthorized() throws Exception {
+		mvc.perform(post(STOCK + "/MUG-RED/reserve")
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"quantity":2}
+								"""))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void reserveAsCustomerIsForbidden() throws Exception {
+		mvc.perform(post(STOCK + "/MUG-RED/reserve")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"quantity":2}
+								"""))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void reserveInsufficientReturnsConflict() throws Exception {
 		when(stock.reserve("MUG-RED", 5)).thenThrow(new InsufficientStockException("MUG-RED", 5, 2));
 		mvc.perform(post(STOCK + "/MUG-RED/reserve")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"quantity":5}
@@ -102,6 +125,7 @@ class StockControllerTest {
 	void reserveStaleVersionReturnsConflict() throws Exception {
 		when(stock.reserve("MUG-RED", 1)).thenThrow(new OptimisticLockingFailureException("stale"));
 		mvc.perform(post(STOCK + "/MUG-RED/reserve")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
 								{"quantity":1}

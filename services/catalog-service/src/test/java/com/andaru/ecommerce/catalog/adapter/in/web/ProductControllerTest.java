@@ -1,5 +1,7 @@
 package com.andaru.ecommerce.catalog.adapter.in.web;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,6 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.andaru.ecommerce.catalog.application.PagedProducts;
 import com.andaru.ecommerce.catalog.application.ProductNotFoundException;
 import com.andaru.ecommerce.catalog.application.ProductService;
+import com.andaru.ecommerce.catalog.domain.Money;
+import com.andaru.ecommerce.catalog.domain.Product;
+import com.andaru.ecommerce.catalog.domain.Sku;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -62,6 +67,22 @@ class ProductControllerTest {
 								{"name":"Mug","skus":[{"code":"MUG-RED","price":{"amount":"25000.00","currency":"IDR"}}]}
 								"""))
 				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void createStampsJwtSubjectAsSellerId() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(products.create(eq("Mug"), any(), eq("sub-bob")))
+				.thenReturn(new Product(id, "Mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))), "sub-bob"));
+		mvc.perform(post(PRODUCTS)
+						.with(jwt().jwt(token -> token.subject("sub-bob"))
+								.authorities(new SimpleGrantedAuthority("ROLE_seller")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"name":"Mug","skus":[{"code":"MUG-RED","price":{"amount":"25000.00","currency":"IDR"}}]}
+								"""))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.sellerId").value("sub-bob"));
 	}
 
 	@Test

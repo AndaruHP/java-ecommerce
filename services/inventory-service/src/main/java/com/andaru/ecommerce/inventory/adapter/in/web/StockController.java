@@ -34,6 +34,7 @@ public class StockController {
 	}
 
 	@PostMapping("/{sku}/reserve")
+	@PreAuthorize("hasRole('service')")
 	public StockResponse reserve(@PathVariable String sku, @Valid @RequestBody ReserveRequest request) {
 		return StockResponse.from(stock.reserve(sku, request.quantity()));
 	}

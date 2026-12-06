@@ -9,13 +9,18 @@ public final class Product {
 
 	private final UUID id;
 	private final String name;
+	private final String sellerId;
 	private final List<Sku> skus;
 
-	public Product(UUID id, String name, List<Sku> skus) {
+	public Product(UUID id, String name, List<Sku> skus, String sellerId) {
 		this.id = Objects.requireNonNull(id, "id");
 		if (name == null || name.isBlank()) {
 			throw new IllegalArgumentException("name must not be blank");
 		}
+		if (sellerId == null || sellerId.isBlank()) {
+			throw new IllegalArgumentException("sellerId must not be blank");
+		}
+		this.sellerId = sellerId.trim();
 		if (skus == null || skus.isEmpty()) {
 			throw new IllegalArgumentException("product must have at least one SKU");
 		}
@@ -35,6 +40,10 @@ public final class Product {
 
 	public String name() {
 		return name;
+	}
+
+	public String sellerId() {
+		return sellerId;
 	}
 
 	public List<Sku> skus() {
