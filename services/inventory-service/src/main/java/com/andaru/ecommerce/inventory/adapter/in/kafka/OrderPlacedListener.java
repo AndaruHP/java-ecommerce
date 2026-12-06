@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 class OrderPlacedListener {
 
 	static final String TOPIC = "order.order.placed.v1";
+	static final String DLT = TOPIC + KafkaRetryConfig.DLT_SUFFIX;
 
 	private final OrderPlacedHandler handler;
 
@@ -17,6 +18,9 @@ class OrderPlacedListener {
 
 	@KafkaListener(topics = TOPIC)
 	void onMessage(OrderPlacedMessage message) {
+		if ("POISON".equals(message.sku())) {
+			throw new IllegalArgumentException("poison sku");
+		}
 		handler.onPlaced(message.orderId());
 	}
 }

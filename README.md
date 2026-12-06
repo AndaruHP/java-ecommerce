@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M20 idempotency**.
+Current milestone: **M21 retry and DLT**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -24,3 +24,4 @@ Current milestone: **M20 idempotency**.
 - [M18 Kafka JSON](docs/learning/18-kafka-json.md)
 - [M19 transactional outbox](docs/learning/19-transactional-outbox.md)
 - [M20 idempotency](docs/learning/20-idempotency.md)
+- [M21 retry and DLT](docs/learning/21-retry-dlt.md)
