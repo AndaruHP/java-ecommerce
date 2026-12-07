@@ -45,6 +45,11 @@ public class ProductController {
 				result.totalElements());
 	}
 
+	@GetMapping("/sku/{code}")
+	public ProductResponse getBySku(@PathVariable String code) {
+		return ProductResponse.from(products.getBySku(code));
+	}
+
 	@GetMapping("/{id}")
 	public ProductResponse get(@PathVariable UUID id) {
 		return ProductResponse.from(products.get(id));

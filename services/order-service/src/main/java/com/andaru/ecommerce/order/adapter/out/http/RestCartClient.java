@@ -1,0 +1,57 @@
+package com.andaru.ecommerce.order.adapter.out.http;
+
+import com.andaru.ecommerce.order.application.port.CartClient;
+import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+
+@Component
+class RestCartClient implements CartClient {
+
+	private final RestClient http;
+
+	RestCartClient(@Value("${cart.base-url}") String baseUrl) {
+		// own builder: the auto RestClient.Builder carries inventory client-credentials
+		this.http = RestClient.builder().baseUrl(baseUrl).build();
+	}
+
+	@Override
+	public Snapshot get() {
+		var body = http.get()
+				.uri("/api/1.0/cart")
+				.header(HttpHeaders.AUTHORIZATION, bearer())
+				.retrieve()
+				.body(CartBody.class);
+		if (body == null || body.items() == null) {
+			return new Snapshot(List.of());
+		}
+		return new Snapshot(body.items().stream()
+				.map(item -> new Snapshot.Item(item.sku(), item.quantity()))
+				.toList());
+	}
+
+	@Override
+	public void clear() {
+		http.delete()
+				.uri("/api/1.0/cart")
+				.header(HttpHeaders.AUTHORIZATION, bearer())
+				.retrieve()
+				.toBodilessEntity();
+	}
+
+	private static String bearer() {
+		var authentication = SecurityContextHolder.getContext().getAuthentication();
+		if (authentication != null && authentication.getPrincipal() instanceof Jwt jwt) {
+			return "Bearer " + jwt.getTokenValue();
+		}
+		throw new IllegalStateException("checkout requires a JWT");
+	}
+
+	private record CartBody(List<CartItemBody> items) {}
+
+	private record CartItemBody(String sku, int quantity) {}
+}

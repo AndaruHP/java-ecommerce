@@ -78,6 +78,24 @@ jobs:
       - name: Test
         run: chmod +x mvnw && ./mvnw -B test
 
+  cart-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/cart-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            services/cart-service/pom.xml
+      - name: Test
+        run: chmod +x mvnw && ./mvnw -B test
+
   identity-service:
     runs-on: ubuntu-latest
     defaults:

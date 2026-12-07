@@ -10,6 +10,9 @@ orders:
 identity:
   uri: http://localhost:8084
 
+cart:
+  uri: http://localhost:8086
+
 spring:
   application:
     name: gateway
@@ -54,6 +57,10 @@ spring:
               uri: ${identity.uri}
               predicates:
                 - Path=/api/1.0/me,/api/1.0/me/**,/api/1.0/seller-applications,/api/1.0/seller-applications/**
+            - id: cart
+              uri: ${cart.uri}
+              predicates:
+                - Path=/api/1.0/cart,/api/1.0/cart/**
 
 server:
   port: 8080

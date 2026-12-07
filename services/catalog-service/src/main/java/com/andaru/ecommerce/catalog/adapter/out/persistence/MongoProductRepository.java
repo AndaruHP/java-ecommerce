@@ -12,6 +12,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
@@ -33,6 +34,12 @@ class MongoProductRepository implements ProductRepository {
 	@Override
 	public Optional<Product> findById(UUID id) {
 		return Optional.ofNullable(mongo.findById(id, ProductDocument.class)).map(ProductDocument::toDomain);
+	}
+
+	@Override
+	public Optional<Product> findBySku(String sku) {
+		var query = Query.query(Criteria.where("skus.code").is(sku));
+		return Optional.ofNullable(mongo.findOne(query, ProductDocument.class)).map(ProductDocument::toDomain);
 	}
 
 	@Override

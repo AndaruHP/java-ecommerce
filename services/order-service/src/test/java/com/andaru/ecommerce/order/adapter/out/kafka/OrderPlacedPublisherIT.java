@@ -3,8 +3,10 @@ package com.andaru.ecommerce.order.adapter.out.kafka;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.when;
 
 import com.andaru.ecommerce.order.application.OrderService;
+import com.andaru.ecommerce.order.application.port.CartClient;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
 import io.micrometer.tracing.Tracer;
 import java.nio.charset.StandardCharsets;
@@ -57,13 +59,17 @@ class OrderPlacedPublisherIT {
 	InventoryClient inventory;
 
 	@MockitoBean
+	CartClient carts;
+
+	@MockitoBean
 	JwtDecoder jwtDecoder;
 
 	@Test
 	void placeWritesOutboxThenPollerPublishes() {
 		var span = tracer.nextSpan().name("test-place").start();
 		try (var ignored = tracer.withSpan(span)) {
-			var placed = orders.place("MUG-RED", 2, "it-1");
+			when(carts.get()).thenReturn(new CartClient.Snapshot(List.of(new CartClient.Snapshot.Item("MUG-RED", 2))));
+			var placed = orders.place("it-1");
 			assertEquals(1, unpublished());
 			var stored = jdbc.queryForObject("select traceparent from outbox", String.class);
 			assertNotNull(stored);

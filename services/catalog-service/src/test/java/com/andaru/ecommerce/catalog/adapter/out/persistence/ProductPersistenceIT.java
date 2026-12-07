@@ -41,6 +41,12 @@ class ProductPersistenceIT {
 	}
 
 	@Test
+	void getBySkuFindsTheProduct() {
+		products.create("Ceramic mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))), "sub-bob");
+		assertEquals("Ceramic mug", products.getBySku("MUG-RED").name());
+	}
+
+	@Test
 	void missingProductThrows() {
 		assertThrows(
 				ProductNotFoundException.class,

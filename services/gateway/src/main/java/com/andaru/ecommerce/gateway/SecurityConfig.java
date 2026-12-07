@@ -32,7 +32,9 @@ class SecurityConfig {
 						"/api/*/me",
 						"/api/*/me/**",
 						"/api/*/seller-applications",
-						"/api/*/seller-applications/**"))
+						"/api/*/seller-applications/**",
+						"/api/*/cart",
+						"/api/*/cart/**"))
 				.authorizeExchange(auth -> auth.pathMatchers(HttpMethod.OPTIONS, "/**")
 						.permitAll()
 						.anyExchange()

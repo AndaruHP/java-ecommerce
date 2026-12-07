@@ -97,6 +97,16 @@ class ProductControllerTest {
 	}
 
 	@Test
+	void getBySkuReturnsProduct() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(products.getBySku("MUG-RED"))
+				.thenReturn(new Product(id, "Mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))), "sub-bob"));
+		mvc.perform(get(PRODUCTS + "/sku/{code}", "MUG-RED"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.sellerId").value("sub-bob"));
+	}
+
+	@Test
 	void getMissingProductReturnsProblemDetail() throws Exception {
 		var id = UUID.fromString("00000000-0000-0000-0000-000000000000");
 		when(products.get(id)).thenThrow(new ProductNotFoundException(id));

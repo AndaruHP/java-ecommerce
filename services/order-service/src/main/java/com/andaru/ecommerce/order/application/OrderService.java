@@ -1,5 +1,6 @@
 package com.andaru.ecommerce.order.application;
 
+import com.andaru.ecommerce.order.application.port.CartClient;
 import com.andaru.ecommerce.order.application.port.IdempotencyStore;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
 import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
@@ -17,6 +18,7 @@ public class OrderService {
 	private final InventoryClient inventory;
 	private final OrderEventPublisher events;
 	private final IdempotencyStore keys;
+	private final CartClient carts;
 	private final TransactionTemplate transactions;
 
 	public OrderService(
@@ -24,15 +26,17 @@ public class OrderService {
 			InventoryClient inventory,
 			OrderEventPublisher events,
 			IdempotencyStore keys,
+			CartClient carts,
 			PlatformTransactionManager transactionManager) {
 		this.orders = orders;
 		this.inventory = inventory;
 		this.events = events;
 		this.keys = keys;
+		this.carts = carts;
 		this.transactions = new TransactionTemplate(transactionManager);
 	}
 
-	public Order place(String sku, int quantity, String idempotencyKey) {
+	public Order place(String idempotencyKey) {
 		if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 64) {
 			throw new IllegalArgumentException("Idempotency-Key must be 1..64 characters");
 		}
@@ -40,14 +44,28 @@ public class OrderService {
 		if (existing.isPresent()) {
 			return orders.findById(existing.get()).orElseThrow(() -> new OrderNotFoundException(existing.get()));
 		}
-		var order = new Order(UUID.randomUUID(), sku, quantity);
+		var cart = carts.get();
+		if (cart.items().isEmpty()) {
+			throw new EmptyCartException();
+		}
+		if (cart.items().size() > 1) {
+			throw new SingleSkuCheckoutException(cart.items().size());
+		}
+		var line = cart.items().getFirst();
+		var order = new Order(UUID.randomUUID(), line.sku(), line.quantity());
 		inventory.reserve(order.sku(), order.quantity());
-		return transactions.execute(status -> {
-			var saved = orders.save(order);
-			events.orderPlaced(saved);
-			keys.remember(idempotencyKey, saved.id());
-			return saved;
+		var saved = transactions.execute(status -> {
+			var created = orders.save(order);
+			events.orderPlaced(created);
+			keys.remember(idempotencyKey, created.id());
+			return created;
 		});
+		try {
+			carts.clear();
+		} catch (RuntimeException ignored) {
+			// ponytail: Redis clear is outside the orders TX; a retry uses Idempotency-Key
+		}
+		return saved;
 	}
 
 	public Order get(UUID id) {

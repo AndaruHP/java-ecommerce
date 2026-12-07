@@ -20,6 +20,7 @@
 		<module>services/order-service</module>
 		<module>services/gateway</module>
 		<module>services/identity-service</module>
+		<module>services/cart-service</module>
 	</modules>
 	<properties>
 		<java.version>25</java.version>

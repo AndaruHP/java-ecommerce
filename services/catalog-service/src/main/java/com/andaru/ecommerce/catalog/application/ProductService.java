@@ -26,6 +26,10 @@ public class ProductService {
 		return products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
 	}
 
+	public Product getBySku(String sku) {
+		return products.findBySku(sku).orElseThrow(() -> new ProductNotFoundException(sku));
+	}
+
 	public PagedProducts list(int page, int size) {
 		if (page < 0) {
 			throw new IllegalArgumentException("page must be >= 0");

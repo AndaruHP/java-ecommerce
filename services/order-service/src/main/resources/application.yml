@@ -88,6 +88,9 @@ inventory:
   base-url: http://localhost:8081
   oauth2: true
 
+cart:
+  base-url: http://localhost:8086
+
 outbox:
   poll-delay-ms: 500
 

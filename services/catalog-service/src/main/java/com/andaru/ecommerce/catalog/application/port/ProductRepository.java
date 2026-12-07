@@ -11,5 +11,7 @@ public interface ProductRepository {
 
 	Optional<Product> findById(UUID id);
 
+	Optional<Product> findBySku(String sku);
+
 	PagedProducts findPage(int page, int size);
 }

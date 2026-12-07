@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M24 structured logs**.
+Current milestone: **M25 cart-service**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -28,3 +28,4 @@ Current milestone: **M24 structured logs**.
 - [M22 metrics](docs/learning/22-metrics.md)
 - [M23 distributed tracing](docs/learning/23-tracing.md)
 - [M24 structured logs](docs/learning/24-structured-logs.md)
+- [M25 cart-service](docs/learning/25-cart-service.md)

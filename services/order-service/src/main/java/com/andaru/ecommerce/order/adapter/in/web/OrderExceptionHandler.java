@@ -1,7 +1,9 @@
 package com.andaru.ecommerce.order.adapter.in.web;
 
+import com.andaru.ecommerce.order.application.EmptyCartException;
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
+import com.andaru.ecommerce.order.application.SingleSkuCheckoutException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,20 @@ class OrderExceptionHandler {
 	ProblemDetail notFound(OrderNotFoundException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
 		problem.setTitle("Order Not Found");
+		return problem;
+	}
+
+	@ExceptionHandler(EmptyCartException.class)
+	ProblemDetail emptyCart(EmptyCartException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+		problem.setTitle("Empty Cart");
+		return problem;
+	}
+
+	@ExceptionHandler(SingleSkuCheckoutException.class)
+	ProblemDetail tooManySkus(SingleSkuCheckoutException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+		problem.setTitle("Single SKU Checkout");
 		return problem;
 	}
 
