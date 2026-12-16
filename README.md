@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M40 k6 scenarios**.
+Current milestone: **M41 SLO dashboards**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -44,3 +44,4 @@ Current milestone: **M40 k6 scenarios**.
 - [M38 admin-service](docs/learning/38-admin-service.md)
 - [M39 gateway rate limiting](docs/learning/39-gateway-rate-limit.md)
 - [M40 k6 scenarios](docs/learning/40-k6-scenarios.md)
+- [M41 SLO dashboards](docs/learning/41-slo-dashboards.md)
