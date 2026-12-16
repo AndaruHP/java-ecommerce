@@ -96,6 +96,31 @@ class StockControllerTest {
 	}
 
 	@Test
+	void releaseReturnsRemaining() throws Exception {
+		when(stock.release("MUG-RED", 2)).thenReturn(new StockItem("MUG-RED", 10));
+		mvc.perform(post(STOCK + "/MUG-RED/release")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"quantity":2}
+								"""))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.sku").value("MUG-RED"))
+				.andExpect(jsonPath("$.available").value(10));
+	}
+
+	@Test
+	void releaseAsCustomerIsForbidden() throws Exception {
+		mvc.perform(post(STOCK + "/MUG-RED/release")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"quantity":2}
+								"""))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void reserveAsCustomerIsForbidden() throws Exception {
 		mvc.perform(post(STOCK + "/MUG-RED/reserve")
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))

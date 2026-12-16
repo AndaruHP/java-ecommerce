@@ -20,6 +20,9 @@ class OrderEntity {
 	@Column(nullable = false)
 	private int quantity;
 
+	@Column(nullable = false, length = 32)
+	private String status;
+
 	protected OrderEntity() {}
 
 	static OrderEntity from(Order order) {
@@ -27,10 +30,11 @@ class OrderEntity {
 		entity.id = order.id();
 		entity.sku = order.sku();
 		entity.quantity = order.quantity();
+		entity.status = order.status().name();
 		return entity;
 	}
 
 	Order toDomain() {
-		return new Order(id, sku, quantity);
+		return new Order(id, sku, quantity, Order.Status.valueOf(status));
 	}
 }

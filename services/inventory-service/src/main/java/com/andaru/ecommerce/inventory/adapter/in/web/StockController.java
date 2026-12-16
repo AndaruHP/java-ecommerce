@@ -38,4 +38,10 @@ public class StockController {
 	public StockResponse reserve(@PathVariable String sku, @Valid @RequestBody ReserveRequest request) {
 		return StockResponse.from(stock.reserve(sku, request.quantity()));
 	}
+
+	@PostMapping("/{sku}/release")
+	@PreAuthorize("hasRole('service')")
+	public StockResponse release(@PathVariable String sku, @Valid @RequestBody ReserveRequest request) {
+		return StockResponse.from(stock.release(sku, request.quantity()));
+	}
 }

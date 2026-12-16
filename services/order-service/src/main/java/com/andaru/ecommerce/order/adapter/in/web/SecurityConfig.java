@@ -25,6 +25,8 @@ class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth.requestMatchers("/actuator/health", "/actuator/health/**", "/actuator/prometheus")
 						.permitAll()
+						.requestMatchers("/api/*/orders/payments/webhook")
+						.permitAll()
 						.anyRequest()
 						.authenticated())
 				.oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()))

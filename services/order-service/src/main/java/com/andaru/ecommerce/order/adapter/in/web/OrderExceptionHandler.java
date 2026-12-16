@@ -3,6 +3,7 @@ package com.andaru.ecommerce.order.adapter.in.web;
 import com.andaru.ecommerce.order.application.EmptyCartException;
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
+import com.andaru.ecommerce.order.application.PaymentUnavailableException;
 import com.andaru.ecommerce.order.application.SingleSkuCheckoutException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.List;
@@ -53,6 +54,20 @@ class OrderExceptionHandler {
 		var problem = ProblemDetail.forStatusAndDetail(
 				HttpStatus.SERVICE_UNAVAILABLE, "inventory-service circuit is open");
 		problem.setTitle("Inventory Circuit Open");
+		return problem;
+	}
+
+	@ExceptionHandler(PaymentUnavailableException.class)
+	ProblemDetail paymentDown(PaymentUnavailableException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, exception.getMessage());
+		problem.setTitle("Payment Unavailable");
+		return problem;
+	}
+
+	@ExceptionHandler(UnauthorizedWebhookException.class)
+	ProblemDetail badWebhookSecret(UnauthorizedWebhookException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "invalid webhook secret");
+		problem.setTitle("Unauthorized Webhook");
 		return problem;
 	}
 

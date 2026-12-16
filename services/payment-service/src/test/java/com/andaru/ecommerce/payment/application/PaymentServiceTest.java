@@ -1,0 +1,93 @@
+package com.andaru.ecommerce.payment.application;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+import com.andaru.ecommerce.payment.application.port.Later;
+import com.andaru.ecommerce.payment.application.port.OrderWebhook;
+import com.andaru.ecommerce.payment.application.port.PaymentRepository;
+import com.andaru.ecommerce.payment.domain.Payment;
+import java.util.ArrayList;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import org.junit.jupiter.api.Test;
+
+class PaymentServiceTest {
+
+	@Test
+	void successNotifiesSucceeded() {
+		var webhooks = mock(OrderWebhook.class);
+		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
+		var orderId = UUID.randomUUID();
+
+		var payment = service.charge(orderId, Payment.Outcome.SUCCESS);
+
+		assertEquals(Payment.Status.SUCCEEDED, payment.status());
+		verify(webhooks).notify(payment);
+	}
+
+	@Test
+	void failureNotifiesFailed() {
+		var webhooks = mock(OrderWebhook.class);
+		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE);
+		assertEquals(Payment.Status.FAILED, payment.status());
+		verify(webhooks).notify(payment);
+	}
+
+	@Test
+	void delayStaysPendingUntilLaterRuns() {
+		var webhooks = mock(OrderWebhook.class);
+		var deferred = new ArrayList<Runnable>();
+		Later later = deferred::add;
+		var service = new PaymentService(new FakePayments(), webhooks, later);
+
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.DELAY);
+
+		assertEquals(Payment.Status.PENDING, payment.status());
+		verify(webhooks, times(0)).notify(payment);
+		assertEquals(1, deferred.size());
+		deferred.getFirst().run();
+		var finished = service.get(payment.id());
+		assertEquals(Payment.Status.SUCCEEDED, finished.status());
+		verify(webhooks).notify(finished);
+	}
+
+	@Test
+	void replaySendsTheSameWebhookAgain() {
+		var webhooks = mock(OrderWebhook.class);
+		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS);
+
+		service.replay(payment.id());
+
+		verify(webhooks, times(2)).notify(payment);
+	}
+
+	@Test
+	void replayWhilePendingIsRejected() {
+		var service = new PaymentService(new FakePayments(), mock(OrderWebhook.class), run -> {});
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.DELAY);
+		assertThrows(StillPendingException.class, () -> service.replay(payment.id()));
+	}
+
+	private static final class FakePayments implements PaymentRepository {
+
+		private final ConcurrentHashMap<UUID, Payment> byId = new ConcurrentHashMap<>();
+
+		@Override
+		public Payment save(Payment payment) {
+			byId.put(payment.id(), payment);
+			return payment;
+		}
+
+		@Override
+		public Optional<Payment> findById(UUID id) {
+			return Optional.ofNullable(byId.get(id));
+		}
+	}
+}

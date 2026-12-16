@@ -15,6 +15,7 @@ class OrderTest {
 		assertEquals(id, order.id());
 		assertEquals("MUG-RED", order.sku());
 		assertEquals(2, order.quantity());
+		assertEquals(Order.Status.PENDING_PAYMENT, order.status());
 	}
 
 	@Test

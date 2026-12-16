@@ -43,19 +43,20 @@ class OrderControllerTest {
 	@Test
 	void placeReturnsCreated() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
-		when(orders.place(KEY)).thenReturn(new Order(id, "MUG-RED", 2));
+		when(orders.place(KEY, "SUCCESS")).thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.id").value(id.toString()))
 				.andExpect(jsonPath("$.sku").value("MUG-RED"))
-				.andExpect(jsonPath("$.quantity").value(2));
+				.andExpect(jsonPath("$.quantity").value(2))
+				.andExpect(jsonPath("$.status").value("PAID"));
 	}
 
 	@Test
 	void placeWhenInventoryRejectsReturnsConflict() throws Exception {
-		when(orders.place(KEY)).thenThrow(new InventoryRejectedException("MUG-RED", 409));
+		when(orders.place(KEY, "SUCCESS")).thenThrow(new InventoryRejectedException("MUG-RED", 409));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
@@ -68,7 +69,7 @@ class OrderControllerTest {
 	void placeWhenCircuitOpenReturnsServiceUnavailable() throws Exception {
 		var breaker = CircuitBreaker.ofDefaults("inventory");
 		breaker.transitionToOpenState();
-		when(orders.place(KEY)).thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
+		when(orders.place(KEY, "SUCCESS")).thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))

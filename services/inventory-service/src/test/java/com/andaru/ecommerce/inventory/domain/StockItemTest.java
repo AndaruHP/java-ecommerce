@@ -34,6 +34,18 @@ class StockItemTest {
 	}
 
 	@Test
+	void releaseIncreasesAvailable() {
+		var item = new StockItem("MUG-RED", 7);
+		item.release(3);
+		assertEquals(10, item.available());
+	}
+
+	@Test
+	void releaseZeroThrows() {
+		assertThrows(IllegalArgumentException.class, () -> new StockItem("MUG-RED", 2).release(0));
+	}
+
+	@Test
 	void rejectsBlankSku() {
 		assertThrows(IllegalArgumentException.class, () -> new StockItem("  ", 1));
 	}

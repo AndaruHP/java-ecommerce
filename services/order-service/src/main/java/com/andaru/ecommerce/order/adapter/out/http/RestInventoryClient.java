@@ -35,5 +35,18 @@ class RestInventoryClient implements InventoryClient {
 				.toBodilessEntity();
 	}
 
+	@Override
+	@Retry(name = "inventory")
+	@CircuitBreaker(name = "inventory")
+	public void release(String sku, int quantity) {
+		restClient
+				.post()
+				.uri("/api/1.0/stock/{sku}/release", sku)
+				.contentType(MediaType.APPLICATION_JSON)
+				.body(new ReserveBody(quantity))
+				.retrieve()
+				.toBodilessEntity();
+	}
+
 	private record ReserveBody(int quantity) {}
 }

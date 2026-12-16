@@ -24,8 +24,10 @@ public class OrderController {
 
 	@PostMapping
 	@PreAuthorize("hasRole('customer')")
-	public ResponseEntity<OrderResponse> place(@RequestHeader("Idempotency-Key") String idempotencyKey) {
-		var created = orders.place(idempotencyKey);
+	public ResponseEntity<OrderResponse> place(
+			@RequestHeader("Idempotency-Key") String idempotencyKey,
+			@RequestHeader(value = "X-Mock-Payment", defaultValue = "SUCCESS") String mockPayment) {
+		var created = orders.place(idempotencyKey, mockPayment);
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 

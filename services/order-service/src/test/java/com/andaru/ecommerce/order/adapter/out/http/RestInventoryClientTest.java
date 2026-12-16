@@ -49,4 +49,15 @@ class RestInventoryClientTest {
 		assertThrows(InventoryRejectedException.class, () -> inventory.reserve("MUG-RED", 2));
 		server.verify();
 	}
+
+	@Test
+	void releasePostsQuantity() {
+		server.expect(requestTo("http://inventory.example/api/1.0/stock/MUG-RED/release"))
+				.andExpect(method(HttpMethod.POST))
+				.andExpect(content().json("{\"quantity\":2}"))
+				.andRespond(withSuccess("{\"sku\":\"MUG-RED\",\"available\":10}", MediaType.APPLICATION_JSON));
+
+		inventory.release("MUG-RED", 2);
+		server.verify();
+	}
 }

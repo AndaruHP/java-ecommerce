@@ -26,6 +26,13 @@ public final class StockItem {
 		available -= quantity;
 	}
 
+	public void release(int quantity) {
+		if (quantity < 1) {
+			throw new IllegalArgumentException("quantity must be >= 1");
+		}
+		available += quantity;
+	}
+
 	public String sku() {
 		return sku;
 	}

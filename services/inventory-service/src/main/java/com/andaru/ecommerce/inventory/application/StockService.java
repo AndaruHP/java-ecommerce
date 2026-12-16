@@ -30,4 +30,11 @@ public class StockService {
 		item.reserve(quantity);
 		return stocks.save(item);
 	}
+
+	@Transactional
+	public StockItem release(String sku, int quantity) {
+		var item = get(sku);
+		item.release(quantity);
+		return stocks.save(item);
+	}
 }

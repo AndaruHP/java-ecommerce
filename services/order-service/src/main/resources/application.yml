@@ -91,6 +91,10 @@ inventory:
 cart:
   base-url: http://localhost:8086
 
+payment:
+  base-url: http://localhost:8087
+  webhook-secret: local-payment-secret
+
 outbox:
   poll-delay-ms: 500
 

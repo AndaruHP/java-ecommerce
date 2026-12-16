@@ -3,16 +3,19 @@ package com.andaru.ecommerce.order.adapter.out.kafka;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 import com.andaru.ecommerce.order.application.OrderService;
 import com.andaru.ecommerce.order.application.port.CartClient;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
+import com.andaru.ecommerce.order.application.port.PaymentClient;
 import io.micrometer.tracing.Tracer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecords;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
@@ -62,6 +65,9 @@ class OrderPlacedPublisherIT {
 	CartClient carts;
 
 	@MockitoBean
+	PaymentClient payments;
+
+	@MockitoBean
 	JwtDecoder jwtDecoder;
 
 	@Test
@@ -69,6 +75,8 @@ class OrderPlacedPublisherIT {
 		var span = tracer.nextSpan().name("test-place").start();
 		try (var ignored = tracer.withSpan(span)) {
 			when(carts.get()).thenReturn(new CartClient.Snapshot(List.of(new CartClient.Snapshot.Item("MUG-RED", 2))));
+			when(payments.charge(any(), any()))
+					.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED"));
 			var placed = orders.place("it-1");
 			assertEquals(1, unpublished());
 			var stored = jdbc.queryForObject("select traceparent from outbox", String.class);
