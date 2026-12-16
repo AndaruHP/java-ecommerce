@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M46 storefront doors (backend)**.
+Current milestone: **M46 HTML + JS storefront (PKCE on the gateway)**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -49,4 +49,4 @@ Current milestone: **M46 storefront doors (backend)**.
 - [M43 static analysis](docs/learning/43-static-analysis.md)
 - [M44 security scanning](docs/learning/44-security-scanning.md)
 - [M45 E2E and images](docs/learning/45-e2e-and-images.md)
-- [M46 storefront doors](docs/learning/46-storefront-doors.md)
+- [M46 storefront (HTML + PKCE)](docs/learning/46-storefront-doors.md)
