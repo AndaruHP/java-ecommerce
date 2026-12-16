@@ -27,8 +27,9 @@ public class OrderController {
 	public ResponseEntity<OrderResponse> place(
 			@RequestHeader("Idempotency-Key") String idempotencyKey,
 			@RequestHeader(value = "X-Mock-Payment", defaultValue = "SUCCESS") String mockPayment,
-			@RequestHeader(value = "X-Mock-Shipping", defaultValue = "SUCCESS") String mockShipping) {
-		var created = orders.place(idempotencyKey, mockPayment, mockShipping);
+			@RequestHeader(value = "X-Mock-Shipping", defaultValue = "SUCCESS") String mockShipping,
+			@RequestHeader(value = "X-Voucher", required = false) String voucher) {
+		var created = orders.place(idempotencyKey, mockPayment, mockShipping, voucher);
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 

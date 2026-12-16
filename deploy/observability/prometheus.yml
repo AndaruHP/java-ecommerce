@@ -14,3 +14,4 @@ scrape_configs:
           - host.docker.internal:8086
           - host.docker.internal:8087
           - host.docker.internal:8088
+          - host.docker.internal:8089

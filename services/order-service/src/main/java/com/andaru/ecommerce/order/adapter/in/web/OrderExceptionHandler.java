@@ -4,9 +4,11 @@ import com.andaru.ecommerce.order.application.EmptyCartException;
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
 import com.andaru.ecommerce.order.application.PaymentUnavailableException;
+import com.andaru.ecommerce.order.application.PromotionUnavailableException;
 import com.andaru.ecommerce.order.application.ShippingUnavailableException;
 import com.andaru.ecommerce.order.application.SagaNotFoundException;
 import com.andaru.ecommerce.order.application.SingleSkuCheckoutException;
+import com.andaru.ecommerce.order.application.VoucherRejectedException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.List;
 import java.util.Map;
@@ -55,6 +57,20 @@ class OrderExceptionHandler {
 	ProblemDetail rejected(InventoryRejectedException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
 		problem.setTitle("Inventory Rejected");
+		return problem;
+	}
+
+	@ExceptionHandler(VoucherRejectedException.class)
+	ProblemDetail voucherRejected(VoucherRejectedException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+		problem.setTitle("Voucher Rejected");
+		return problem;
+	}
+
+	@ExceptionHandler(PromotionUnavailableException.class)
+	ProblemDetail promotionDown(PromotionUnavailableException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, exception.getMessage());
+		problem.setTitle("Promotion Unavailable");
 		return problem;
 	}
 

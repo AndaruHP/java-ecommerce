@@ -98,6 +98,9 @@ payment:
 shipping:
   base-url: http://localhost:8088
 
+promotion:
+  base-url: http://localhost:8089
+
 schema:
   registry:
     url: http://localhost:8091

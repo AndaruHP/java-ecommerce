@@ -7,10 +7,10 @@ import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.UUID;
 
-record OrderResponse(UUID id, String sku, int quantity, Order.Status status) {
+record OrderResponse(UUID id, String sku, int quantity, Order.Status status, String voucherCode) {
 
 	static OrderResponse from(Order order) {
-		return new OrderResponse(order.id(), order.sku(), order.quantity(), order.status());
+		return new OrderResponse(order.id(), order.sku(), order.quantity(), order.status(), order.voucherCode());
 	}
 }
 

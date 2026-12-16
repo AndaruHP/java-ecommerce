@@ -16,6 +16,7 @@ public final class Saga {
 
 	public enum Step {
 		RESERVED,
+		VOUCHER,
 		PAID,
 		SHIPPED,
 		RELEASED
@@ -47,6 +48,10 @@ public final class Saga {
 			throw new IllegalArgumentException("timeout must be > 0");
 		}
 		return new Saga(orderId, Status.RUNNING, Step.RESERVED, 0, now, now.plus(timeout));
+	}
+
+	public Saga voucherReserved() {
+		return new Saga(orderId, Status.RUNNING, Step.VOUCHER, version, startedAt, deadlineAt);
 	}
 
 	public Saga completed() {

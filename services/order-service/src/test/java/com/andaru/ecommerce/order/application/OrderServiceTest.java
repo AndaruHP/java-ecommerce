@@ -18,6 +18,7 @@ import com.andaru.ecommerce.order.application.port.InventoryClient;
 import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
+import com.andaru.ecommerce.order.application.port.PromotionClient;
 import com.andaru.ecommerce.order.application.port.SagaRepository;
 import com.andaru.ecommerce.order.application.port.ShippingClient;
 import com.andaru.ecommerce.order.domain.Order;
@@ -57,6 +58,7 @@ class OrderServiceTest {
 		verify(fixture.inventory).reserve("MUG-RED", 2);
 		verify(fixture.payments).charge(placed.id(), "SUCCESS");
 		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "SUCCESS");
+		verify(fixture.promotions, never()).reserve(any(), any());
 		verify(fixture.inventory, never()).release(any(), anyInt());
 		verify(fixture.events).orderPlaced(any(Order.class));
 		verify(fixture.keys).remember("k1", placed.id());
@@ -75,6 +77,7 @@ class OrderServiceTest {
 		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.get(placed.id()).status());
 		verify(fixture.inventory).reserve("MUG-RED", 2);
 		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.promotions, never()).release(any());
 		verify(fixture.shipping, never()).create(any(), any(), anyInt(), any(), any());
 		verify(fixture.carts, never()).clear();
 	}
@@ -169,6 +172,76 @@ class OrderServiceTest {
 	}
 
 	@Test
+	void voucherIsReservedAfterStockAndReleasedOnFailure() {
+		var fixture = new Fixture();
+		when(fixture.payments.charge(any(), eq("FAILURE")))
+				.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "FAILED"));
+		when(fixture.promotions.reserve(any(), eq("SAVE10")))
+				.thenReturn(new PromotionClient.Result(UUID.randomUUID(), "SAVE10", 10));
+
+		Order placed = fixture.service().place("k1", "FAILURE", "SUCCESS", "save10");
+
+		assertEquals("SAVE10", placed.voucherCode());
+		assertEquals(Order.Status.FAILED, placed.status());
+		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.get(placed.id()).status());
+		assertEquals(Saga.Step.RELEASED, fixture.sagas.byId.get(placed.id()).lastStep());
+		verify(fixture.inventory).reserve("MUG-RED", 2);
+		verify(fixture.promotions).reserve(placed.id(), "SAVE10");
+		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.promotions).release(placed.id());
+		verify(fixture.payments).charge(placed.id(), "FAILURE");
+	}
+
+	@Test
+	void happyPathWithVoucherKeepsQuota() {
+		var fixture = new Fixture();
+		when(fixture.payments.charge(any(), eq("SUCCESS")))
+				.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED"));
+		when(fixture.promotions.reserve(any(), eq("SAVE10")))
+				.thenReturn(new PromotionClient.Result(UUID.randomUUID(), "SAVE10", 10));
+
+		Order placed = fixture.service().place("k1", "SUCCESS", "SUCCESS", "SAVE10");
+
+		assertEquals(Order.Status.PAID, placed.status());
+		assertEquals("SAVE10", placed.voucherCode());
+		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
+		assertEquals(Saga.Step.SHIPPED, fixture.sagas.byId.get(placed.id()).lastStep());
+		verify(fixture.promotions).reserve(placed.id(), "SAVE10");
+		verify(fixture.promotions, never()).release(any());
+	}
+
+	@Test
+	void unknownVoucherReleasesStockAndSkipsOrder() {
+		var fixture = new Fixture();
+		when(fixture.promotions.reserve(any(), eq("NOPE"))).thenThrow(new VoucherRejectedException("NOPE"));
+
+		assertThrows(VoucherRejectedException.class, () -> fixture.service().place("k1", "SUCCESS", "SUCCESS", "NOPE"));
+		verify(fixture.inventory).reserve("MUG-RED", 2);
+		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.orders, never()).save(any());
+		verify(fixture.payments, never()).charge(any(), any());
+		verify(fixture.promotions, never()).release(any());
+		assertEquals(0, fixture.sagas.byId.size());
+	}
+
+	@Test
+	void timeoutReleasesVoucher() {
+		var fixture = new Fixture();
+		when(fixture.payments.charge(any(), eq("DELAY")))
+				.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "PENDING"));
+		when(fixture.promotions.reserve(any(), eq("SAVE10")))
+				.thenReturn(new PromotionClient.Result(UUID.randomUUID(), "SAVE10", 10));
+		var service = fixture.service();
+
+		Order placed = service.place("k1", "DELAY", "SUCCESS", "SAVE10");
+		assertEquals(Saga.Step.VOUCHER, fixture.sagas.byId.get(placed.id()).lastStep());
+		fixture.clock.set(T0.plusSeconds(11));
+		service.expireDue();
+		verify(fixture.promotions).release(placed.id());
+		assertEquals(Saga.Status.TIMED_OUT, fixture.sagas.byId.get(placed.id()).status());
+	}
+
+	@Test
 	void placeDoesNotSaveWhenInventoryRejects() {
 		var fixture = new Fixture();
 		org.mockito.Mockito.doThrow(new InventoryRejectedException("MUG-RED", 409))
@@ -199,6 +272,7 @@ class OrderServiceTest {
 				carts,
 				mock(PaymentClient.class),
 				mock(ShippingClient.class),
+				mock(PromotionClient.class),
 				new FakeSagas(),
 				Clock.fixed(T0, ZoneOffset.UTC),
 				TIMEOUT,
@@ -247,6 +321,7 @@ class OrderServiceTest {
 		final CartClient carts = mock(CartClient.class);
 		final PaymentClient payments = mock(PaymentClient.class);
 		final ShippingClient shipping = mock(ShippingClient.class);
+		final PromotionClient promotions = mock(PromotionClient.class);
 		final FakeSagas sagas = new FakeSagas();
 		final MutableClock clock = new MutableClock(T0);
 		final AtomicReference<Order> stored = new AtomicReference<>();
@@ -265,7 +340,18 @@ class OrderServiceTest {
 
 		OrderService service() {
 			return new OrderService(
-					orders, inventory, events, keys, carts, payments, shipping, sagas, clock, TIMEOUT, txManager());
+					orders,
+					inventory,
+					events,
+					keys,
+					carts,
+					payments,
+					shipping,
+					promotions,
+					sagas,
+					clock,
+					TIMEOUT,
+					txManager());
 		}
 	}
 

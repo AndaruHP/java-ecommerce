@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderService;
 import com.andaru.ecommerce.order.application.SagaNotFoundException;
+import com.andaru.ecommerce.order.application.VoucherRejectedException;
 import com.andaru.ecommerce.order.domain.Order;
 import com.andaru.ecommerce.order.domain.Saga;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -48,7 +49,7 @@ class OrderControllerTest {
 	@Test
 	void placeReturnsCreated() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
-		when(orders.place(KEY, "SUCCESS", "SUCCESS")).thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", null)).thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
@@ -61,7 +62,7 @@ class OrderControllerTest {
 
 	@Test
 	void placeWhenInventoryRejectsReturnsConflict() throws Exception {
-		when(orders.place(KEY, "SUCCESS", "SUCCESS")).thenThrow(new InventoryRejectedException("MUG-RED", 409));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", null)).thenThrow(new InventoryRejectedException("MUG-RED", 409));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
@@ -74,13 +75,38 @@ class OrderControllerTest {
 	void placeWhenCircuitOpenReturnsServiceUnavailable() throws Exception {
 		var breaker = CircuitBreaker.ofDefaults("inventory");
 		breaker.transitionToOpenState();
-		when(orders.place(KEY, "SUCCESS", "SUCCESS")).thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", null)).thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
 				.andExpect(status().isServiceUnavailable())
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
 				.andExpect(jsonPath("$.title").value("Inventory Circuit Open"));
+	}
+
+	@Test
+	void placeForwardsVoucherHeader() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", "SAVE10"))
+				.thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID, "SAVE10"));
+		mvc.perform(post(ORDERS)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.header("Idempotency-Key", KEY)
+						.header("X-Voucher", "SAVE10"))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.voucherCode").value("SAVE10"));
+	}
+
+	@Test
+	void placeWhenVoucherRejectsReturnsConflict() throws Exception {
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", "NOPE")).thenThrow(new VoucherRejectedException("NOPE"));
+		mvc.perform(post(ORDERS)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
+						.header("Idempotency-Key", KEY)
+						.header("X-Voucher", "NOPE"))
+				.andExpect(status().isConflict())
+				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+				.andExpect(jsonPath("$.title").value("Voucher Rejected"));
 	}
 
 	@Test

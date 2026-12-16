@@ -6,6 +6,7 @@ import com.andaru.ecommerce.order.application.port.InventoryClient;
 import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
+import com.andaru.ecommerce.order.application.port.PromotionClient;
 import com.andaru.ecommerce.order.application.port.SagaRepository;
 import com.andaru.ecommerce.order.application.port.ShippingClient;
 import com.andaru.ecommerce.order.domain.Order;
@@ -31,6 +32,7 @@ public class OrderService {
 	private final CartClient carts;
 	private final PaymentClient payments;
 	private final ShippingClient shipping;
+	private final PromotionClient promotions;
 	private final SagaRepository sagas;
 	private final Clock clock;
 	private final Duration timeout;
@@ -45,6 +47,7 @@ public class OrderService {
 			CartClient carts,
 			PaymentClient payments,
 			ShippingClient shipping,
+			PromotionClient promotions,
 			SagaRepository sagas,
 			Clock clock,
 			@Value("${saga.timeout}") Duration timeout,
@@ -56,6 +59,7 @@ public class OrderService {
 		this.carts = carts;
 		this.payments = payments;
 		this.shipping = shipping;
+		this.promotions = promotions;
 		this.sagas = sagas;
 		this.clock = clock;
 		this.timeout = timeout;
@@ -63,14 +67,18 @@ public class OrderService {
 	}
 
 	public Order place(String idempotencyKey) {
-		return place(idempotencyKey, "SUCCESS", "SUCCESS");
+		return place(idempotencyKey, "SUCCESS", "SUCCESS", null);
 	}
 
 	public Order place(String idempotencyKey, String mockPayment) {
-		return place(idempotencyKey, mockPayment, "SUCCESS");
+		return place(idempotencyKey, mockPayment, "SUCCESS", null);
 	}
 
 	public Order place(String idempotencyKey, String mockPayment, String mockShipping) {
+		return place(idempotencyKey, mockPayment, mockShipping, null);
+	}
+
+	public Order place(String idempotencyKey, String mockPayment, String mockShipping, String voucherCode) {
 		if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 64) {
 			throw new IllegalArgumentException("Idempotency-Key must be 1..64 characters");
 		}
@@ -88,13 +96,28 @@ public class OrderService {
 			throw new SingleSkuCheckoutException(cart.items().size());
 		}
 		var line = cart.items().getFirst();
-		var order = new Order(UUID.randomUUID(), line.sku(), line.quantity());
+		var order = new Order(UUID.randomUUID(), line.sku(), line.quantity(), Order.Status.PENDING_PAYMENT, voucherCode);
 		inventory.reserve(order.sku(), order.quantity());
+		if (order.hasVoucher()) {
+			try {
+				promotions.reserve(order.id(), order.voucherCode());
+			} catch (VoucherRejectedException exception) {
+				inventory.release(order.sku(), order.quantity());
+				throw exception;
+			} catch (RuntimeException exception) {
+				inventory.release(order.sku(), order.quantity());
+				throw new PromotionUnavailableException(exception);
+			}
+		}
 		var saved = transactions.execute(status -> {
 			var created = orders.save(order);
 			events.orderPlaced(created);
 			keys.remember(idempotencyKey, created.id());
-			sagas.save(Saga.start(created.id(), clock.instant(), timeout));
+			var saga = Saga.start(created.id(), clock.instant(), timeout);
+			if (created.hasVoucher()) {
+				saga = saga.voucherReserved();
+			}
+			sagas.save(saga);
 			return created;
 		});
 		mockShippingByOrder.put(saved.id(), shippingOutcome);
@@ -168,6 +191,7 @@ public class OrderService {
 
 	private void compensate(Order order) {
 		inventory.release(order.sku(), order.quantity());
+		releaseVoucher(order);
 		orders.save(order.failed());
 		finishSaga(order.id(), Saga::compensated);
 	}
@@ -182,8 +206,20 @@ public class OrderService {
 			return;
 		}
 		inventory.release(order.sku(), order.quantity());
+		releaseVoucher(order);
 		orders.save(order.failed());
 		sagas.save(saga.timedOut());
+	}
+
+	private void releaseVoucher(Order order) {
+		if (!order.hasVoucher()) {
+			return;
+		}
+		try {
+			promotions.release(order.id());
+		} catch (RuntimeException ignored) {
+			// ponytail: quota leak until promotion-service is up again
+		}
 	}
 
 	private void finishSaga(UUID orderId, UnaryOperator<Saga> next) {

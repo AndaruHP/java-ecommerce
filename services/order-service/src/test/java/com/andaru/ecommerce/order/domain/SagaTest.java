@@ -26,6 +26,8 @@ class SagaTest {
 	void completedAndTimedOutChangeStatus() {
 		var saga = Saga.start(UUID.randomUUID(), T0, Duration.ofSeconds(10));
 		assertEquals(Saga.Status.COMPLETED, saga.completed().status());
+		assertEquals(Saga.Step.VOUCHER, saga.voucherReserved().lastStep());
+		assertEquals(Saga.Status.RUNNING, saga.voucherReserved().status());
 		assertEquals(Saga.Step.SHIPPED, saga.completed().lastStep());
 		assertEquals(Saga.Status.TIMED_OUT, saga.timedOut().status());
 		assertEquals(Saga.Step.RELEASED, saga.timedOut().lastStep());

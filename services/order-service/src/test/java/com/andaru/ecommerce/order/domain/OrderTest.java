@@ -16,6 +16,14 @@ class OrderTest {
 		assertEquals("MUG-RED", order.sku());
 		assertEquals(2, order.quantity());
 		assertEquals(Order.Status.PENDING_PAYMENT, order.status());
+		org.junit.jupiter.api.Assertions.assertNull(order.voucherCode());
+	}
+
+	@Test
+	void storesVoucherUppercase() {
+		var order = new Order(UUID.randomUUID(), "MUG-RED", 1, Order.Status.PENDING_PAYMENT, "save10");
+		assertEquals("SAVE10", order.voucherCode());
+		assertEquals("SAVE10", order.paid().voucherCode());
 	}
 
 	@Test

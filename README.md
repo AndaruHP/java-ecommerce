@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M30 shipping-service**.
+Current milestone: **M31 promotion-service**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -34,3 +34,4 @@ Current milestone: **M30 shipping-service**.
 - [M28 Avro and Schema Registry](docs/learning/28-avro-schema-registry.md)
 - [M29 Debezium CDC](docs/learning/29-debezium-cdc.md)
 - [M30 shipping-service](docs/learning/30-shipping-service.md)
+- [M31 promotion-service](docs/learning/31-promotion-service.md)
