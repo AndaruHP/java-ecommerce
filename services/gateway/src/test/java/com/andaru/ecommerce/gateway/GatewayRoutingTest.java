@@ -26,7 +26,17 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.reactive.server.WebTestClient;
 import reactor.core.publisher.Mono;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+		webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+		properties = {
+			"gateway.rate-limit.redis=false",
+			"spring.cloud.gateway.server.webflux.redis.enabled=false",
+			"spring.autoconfigure.exclude="
+					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration,"
+					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+					+ "org.springframework.boot.data.redis.autoconfigure.health.DataRedisHealthContributorAutoConfiguration"
+		})
 @AutoConfigureWebTestClient(timeout = "15s")
 @Import(GatewayRoutingTest.TestJwt.class)
 class GatewayRoutingTest {

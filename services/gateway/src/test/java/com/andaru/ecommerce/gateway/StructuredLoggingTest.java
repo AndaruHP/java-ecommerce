@@ -13,7 +13,16 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Import;
 
-@SpringBootTest
+@SpringBootTest(
+		properties = {
+			"gateway.rate-limit.redis=false",
+			"spring.cloud.gateway.server.webflux.redis.enabled=false",
+			"spring.autoconfigure.exclude="
+					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
+					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration,"
+					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
+					+ "org.springframework.boot.data.redis.autoconfigure.health.DataRedisHealthContributorAutoConfiguration"
+		})
 @Import(GatewayRoutingTest.TestJwt.class)
 @ExtendWith(OutputCaptureExtension.class)
 class StructuredLoggingTest {
