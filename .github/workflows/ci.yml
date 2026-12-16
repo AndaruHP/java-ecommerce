@@ -257,3 +257,28 @@ jobs:
             services/identity-service/pom.xml
       - name: Test
         run: chmod +x mvnw && ./mvnw -B test
+
+  quality:
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            services/gateway/pom.xml
+            services/catalog-service/pom.xml
+      - name: Spotless
+        run: chmod +x mvnw && ./mvnw -B -pl services/gateway spotless:check
+      - name: SpotBugs
+        run: ./mvnw -B -pl services/catalog-service -DskipTests spotbugs:check
+      - name: SonarCloud
+        if: env.SONAR_TOKEN != ''
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./mvnw -B -DskipTests verify org.sonarsource.scanner.maven:sonar-maven-plugin:5.2.0.4988:sonar -Dsonar.token=$SONAR_TOKEN

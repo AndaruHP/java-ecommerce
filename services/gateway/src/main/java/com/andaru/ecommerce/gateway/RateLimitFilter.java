@@ -16,52 +16,54 @@ import reactor.core.publisher.Mono;
 @Component
 class RateLimitFilter implements GlobalFilter, Ordered {
 
-	private static final byte[] BODY = """
+    private static final byte[] BODY =
+            """
 			{"type":"about:blank","title":"Too Many Requests","status":429,"detail":"Rate limit exceeded"}
 			"""
-			.getBytes(StandardCharsets.UTF_8);
+                    .getBytes(StandardCharsets.UTF_8);
 
-	private final ObjectProvider<RateLimiter<?>> limiter;
-	private final ClientKeyResolver keys;
+    private final ObjectProvider<RateLimiter<?>> limiter;
+    private final ClientKeyResolver keys;
 
-	RateLimitFilter(ObjectProvider<RateLimiter<?>> limiter, ClientKeyResolver keys) {
-		this.limiter = limiter;
-		this.keys = keys;
-	}
+    RateLimitFilter(ObjectProvider<RateLimiter<?>> limiter, ClientKeyResolver keys) {
+        this.limiter = limiter;
+        this.keys = keys;
+    }
 
-	@Override
-	public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
-		var rateLimiter = limiter.getIfAvailable();
-		if (rateLimiter == null || skip(exchange)) {
-			return chain.filter(exchange);
-		}
-		return keys.resolve(exchange)
-				.defaultIfEmpty("unknown")
-				.flatMap(key -> rateLimiter.isAllowed("api", key))
-				.flatMap(response -> {
-					response.getHeaders().forEach((name, value) -> exchange.getResponse().getHeaders().set(name, value));
-					if (!response.isAllowed()) {
-						return deny(exchange);
-					}
-					return chain.filter(exchange);
-				});
-	}
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        var rateLimiter = limiter.getIfAvailable();
+        if (rateLimiter == null || skip(exchange)) {
+            return chain.filter(exchange);
+        }
+        return keys.resolve(exchange)
+                .defaultIfEmpty("unknown")
+                .flatMap(key -> rateLimiter.isAllowed("api", key))
+                .flatMap(response -> {
+                    response.getHeaders()
+                            .forEach((name, value) ->
+                                    exchange.getResponse().getHeaders().set(name, value));
+                    if (!response.isAllowed()) {
+                        return deny(exchange);
+                    }
+                    return chain.filter(exchange);
+                });
+    }
 
-	private static boolean skip(ServerWebExchange exchange) {
-		var path = exchange.getRequest().getURI().getPath();
-		return HttpMethod.OPTIONS.equals(exchange.getRequest().getMethod())
-				|| path.startsWith("/actuator");
-	}
+    private static boolean skip(ServerWebExchange exchange) {
+        var path = exchange.getRequest().getURI().getPath();
+        return HttpMethod.OPTIONS.equals(exchange.getRequest().getMethod()) || path.startsWith("/actuator");
+    }
 
-	private static Mono<Void> deny(ServerWebExchange exchange) {
-		var response = exchange.getResponse();
-		response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
-		response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
-		return response.writeWith(Mono.just(response.bufferFactory().wrap(BODY)));
-	}
+    private static Mono<Void> deny(ServerWebExchange exchange) {
+        var response = exchange.getResponse();
+        response.setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
+        response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return response.writeWith(Mono.just(response.bufferFactory().wrap(BODY)));
+    }
 
-	@Override
-	public int getOrder() {
-		return Ordered.HIGHEST_PRECEDENCE + 1000;
-	}
+    @Override
+    public int getOrder() {
+        return Ordered.HIGHEST_PRECEDENCE + 1000;
+    }
 }

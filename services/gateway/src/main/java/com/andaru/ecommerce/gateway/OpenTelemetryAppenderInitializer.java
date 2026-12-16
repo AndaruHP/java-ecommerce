@@ -8,14 +8,14 @@ import org.springframework.stereotype.Component;
 @Component
 class OpenTelemetryAppenderInitializer implements InitializingBean {
 
-	private final OpenTelemetry openTelemetry;
+    private final OpenTelemetry openTelemetry;
 
-	OpenTelemetryAppenderInitializer(OpenTelemetry openTelemetry) {
-		this.openTelemetry = openTelemetry;
-	}
+    OpenTelemetryAppenderInitializer(OpenTelemetry openTelemetry) {
+        this.openTelemetry = openTelemetry;
+    }
 
-	@Override
-	public void afterPropertiesSet() {
-		OpenTelemetryAppender.install(openTelemetry);
-	}
+    @Override
+    public void afterPropertiesSet() {
+        OpenTelemetryAppender.install(openTelemetry);
+    }
 }

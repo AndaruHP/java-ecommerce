@@ -9,21 +9,21 @@ import reactor.core.publisher.Mono;
 @Component
 class ClientKeyResolver implements KeyResolver {
 
-	@Override
-	public Mono<String> resolve(ServerWebExchange exchange) {
-		return exchange.getPrincipal()
-				.filter(JwtAuthenticationToken.class::isInstance)
-				.cast(JwtAuthenticationToken.class)
-				.map(token -> token.getToken().getSubject())
-				.filter(subject -> subject != null && !subject.isBlank())
-				.switchIfEmpty(Mono.fromSupplier(() -> remoteIp(exchange)));
-	}
+    @Override
+    public Mono<String> resolve(ServerWebExchange exchange) {
+        return exchange.getPrincipal()
+                .filter(JwtAuthenticationToken.class::isInstance)
+                .cast(JwtAuthenticationToken.class)
+                .map(token -> token.getToken().getSubject())
+                .filter(subject -> subject != null && !subject.isBlank())
+                .switchIfEmpty(Mono.fromSupplier(() -> remoteIp(exchange)));
+    }
 
-	static String remoteIp(ServerWebExchange exchange) {
-		var address = exchange.getRequest().getRemoteAddress();
-		if (address == null || address.getAddress() == null) {
-			return "unknown";
-		}
-		return address.getAddress().getHostAddress();
-	}
+    static String remoteIp(ServerWebExchange exchange) {
+        var address = exchange.getRequest().getRemoteAddress();
+        if (address == null || address.getAddress() == null) {
+            return "unknown";
+        }
+        return address.getAddress().getHostAddress();
+    }
 }
