@@ -7,7 +7,7 @@ M43 reads **source**. This milestone reads **secrets and dependencies**.
 | Tool | Question | When |
 | --- | --- | --- |
 | **Gitleaks** | Did a password or token land in git? | CI job `security`, working tree (`--no-git`) |
-| **Trivy fs** | Known CVEs in lockfiles and OS packages in the tree | Same job, **exit 0** (report, not a gate) |
+| **Trivy fs** | Known CVEs in lockfiles and OS packages in the tree | Same job, **exit 0** (report, not a gate). Action pin is `v0.36.0` (`v` prefix — Aqua dropped unprefixed tags) |
 | **OWASP dependency-check** | CVEs in the Maven graph vs NVD | Profile `owasp`, not default CI |
 | **Dependabot** | Open a PR when a POM or Action tag moves | `.github/dependabot.yml`, weekly |
 

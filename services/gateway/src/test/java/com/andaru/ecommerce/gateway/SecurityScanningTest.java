@@ -23,7 +23,7 @@ class SecurityScanningTest {
         assertTrue(ci.contains("security:"));
         assertTrue(ci.contains("gitleaks"));
         assertTrue(ci.contains("--no-git"));
-        assertTrue(ci.contains("trivy-action"));
+        assertTrue(ci.contains("trivy-action@v0.36.0"));
         assertTrue(ci.contains("exit-code: \"0\""));
     }
 

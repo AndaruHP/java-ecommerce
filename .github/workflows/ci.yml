@@ -290,7 +290,7 @@ jobs:
       - name: Gitleaks
         run: docker run --rm -v "$PWD:/path" ghcr.io/gitleaks/gitleaks:v8.24.3 detect --no-git --source=/path --config=/path/.gitleaks.toml --verbose --redact
       - name: Trivy filesystem
-        uses: aquasecurity/trivy-action@0.32.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: fs
           scan-ref: .
