@@ -61,6 +61,7 @@ class OrderServiceTest {
 		verify(fixture.promotions, never()).reserve(any(), any());
 		verify(fixture.inventory, never()).release(any(), anyInt());
 		verify(fixture.events).orderPlaced(any(Order.class));
+		verify(fixture.events).orderConfirmed(any(Order.class));
 		verify(fixture.keys).remember("k1", placed.id());
 		verify(fixture.carts).clear();
 	}
@@ -79,6 +80,7 @@ class OrderServiceTest {
 		verify(fixture.inventory).release("MUG-RED", 2);
 		verify(fixture.promotions, never()).release(any());
 		verify(fixture.shipping, never()).create(any(), any(), anyInt(), any(), any());
+		verify(fixture.events, never()).orderConfirmed(any());
 		verify(fixture.carts, never()).clear();
 	}
 
@@ -97,6 +99,7 @@ class OrderServiceTest {
 		verify(fixture.payments).charge(placed.id(), "SUCCESS");
 		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "FAILURE");
 		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.events, never()).orderConfirmed(any());
 		verify(fixture.carts, never()).clear();
 	}
 
@@ -112,6 +115,7 @@ class OrderServiceTest {
 		assertEquals(Order.Status.PENDING_PAYMENT, placed.status());
 		assertEquals(Saga.Status.RUNNING, fixture.sagas.byId.get(placed.id()).status());
 		verify(fixture.inventory, never()).release(any(), anyInt());
+		verify(fixture.events, never()).orderConfirmed(any());
 		verify(fixture.carts, never()).clear();
 
 		service.applyPayment(placed.id(), "SUCCEEDED");
@@ -119,6 +123,7 @@ class OrderServiceTest {
 		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
 		assertEquals(Saga.Step.SHIPPED, fixture.sagas.byId.get(placed.id()).lastStep());
 		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "SUCCESS");
+		verify(fixture.events).orderConfirmed(any(Order.class));
 		service.applyPayment(placed.id(), "SUCCEEDED");
 		verify(fixture.shipping, times(1)).create(any(), any(), anyInt(), any(), any());
 		verify(fixture.inventory, never()).release(any(), anyInt());

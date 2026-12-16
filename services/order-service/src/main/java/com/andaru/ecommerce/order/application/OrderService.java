@@ -180,13 +180,18 @@ public class OrderService {
 					order.quantity(),
 					ShippingClient.COURIER,
 					mockShippingByOrder.getOrDefault(order.id(), "SUCCESS"));
-			finishSaga(order.id(), Saga::completed);
 		} catch (ShipmentRejectedException exception) {
 			compensate(order);
+			return;
 		} catch (RuntimeException exception) {
 			compensate(order);
 			throw new ShippingUnavailableException(exception);
 		}
+		transactions.execute(status -> {
+			events.orderConfirmed(order);
+			finishSaga(order.id(), Saga::completed);
+			return null;
+		});
 	}
 
 	private void compensate(Order order) {

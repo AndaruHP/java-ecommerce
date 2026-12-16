@@ -94,14 +94,21 @@ class OrderPlacedPublisherIT {
 			when(shipping.create(any(), any(), anyInt(), any(), any()))
 					.thenReturn(new ShippingClient.Result(UUID.randomUUID(), UUID.randomUUID(), "JNE", "CREATED"));
 			var placed = orders.place("it-1");
-			assertEquals(1, unpublished());
-			var storedPayload = jdbc.queryForObject("select payload from outbox", byte[].class);
+			assertEquals(2, unpublished());
+			var storedPayload = jdbc.queryForObject(
+					"select payload from outbox where topic = 'order.order.placed.v1'", byte[].class);
 			assertNotNull(storedPayload);
 			assertEquals(0, storedPayload[0]);
 			var storedAvro = avro.decode(storedPayload);
 			assertEquals(placed.id(), storedAvro.orderId());
 			assertEquals("MUG-RED", storedAvro.sku());
-			var stored = jdbc.queryForObject("select traceparent from outbox", String.class);
+			var confirmedJson = jdbc.queryForObject(
+					"select convert_from(payload, 'UTF8') from outbox where topic = 'order.order.confirmed.v1'",
+					String.class);
+			assertNotNull(confirmedJson);
+			assertTrue(confirmedJson.contains(placed.id().toString()));
+			var stored = jdbc.queryForObject(
+					"select traceparent from outbox where topic = 'order.order.placed.v1'", String.class);
 			assertNotNull(stored);
 			assertTrue(stored.startsWith("00-"));
 			var traceId = stored.split("-")[1];
