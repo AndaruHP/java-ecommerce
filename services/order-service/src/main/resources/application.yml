@@ -98,6 +98,10 @@ payment:
 outbox:
   poll-delay-ms: 500
 
+saga:
+  timeout: 10s
+  poll-delay-ms: 1000
+
 resilience4j:
   retry:
     instances:

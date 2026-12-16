@@ -2,6 +2,7 @@ package com.andaru.ecommerce.order.adapter.in.web;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -9,9 +10,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderService;
+import com.andaru.ecommerce.order.application.SagaNotFoundException;
 import com.andaru.ecommerce.order.domain.Order;
+import com.andaru.ecommerce.order.domain.Saga;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,5 +100,27 @@ class OrderControllerTest {
 	void placeWithoutIdempotencyKeyIsBadRequest() throws Exception {
 		mvc.perform(post(ORDERS).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
 				.andExpect(status().isBadRequest());
+	}
+
+	@Test
+	void sagaReturnsTracking() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		var started = Instant.parse("2026-01-01T00:00:00Z");
+		when(orders.saga(id)).thenReturn(Saga.start(id, started, Duration.ofSeconds(10)));
+		mvc.perform(get(ORDERS + "/" + id + "/saga").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.orderId").value(id.toString()))
+				.andExpect(jsonPath("$.status").value("RUNNING"))
+				.andExpect(jsonPath("$.lastStep").value("RESERVED"));
+	}
+
+	@Test
+	void sagaMissingReturnsNotFound() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(orders.saga(id)).thenThrow(new SagaNotFoundException(id));
+		mvc.perform(get(ORDERS + "/" + id + "/saga").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
+				.andExpect(status().isNotFound())
+				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+				.andExpect(jsonPath("$.title").value("Saga Not Found"));
 	}
 }

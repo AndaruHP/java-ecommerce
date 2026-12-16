@@ -18,16 +18,27 @@ import com.andaru.ecommerce.order.application.port.InventoryClient;
 import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
+import com.andaru.ecommerce.order.application.port.SagaRepository;
 import com.andaru.ecommerce.order.domain.Order;
+import com.andaru.ecommerce.order.domain.Saga;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionStatus;
 
 class OrderServiceTest {
+
+	private static final Instant T0 = Instant.parse("2026-01-01T00:00:00Z");
+	private static final Duration TIMEOUT = Duration.ofSeconds(10);
 
 	@Test
 	void placeReservesThenChargesThenClearsCart() {
@@ -40,6 +51,8 @@ class OrderServiceTest {
 		assertEquals("MUG-RED", placed.sku());
 		assertEquals(2, placed.quantity());
 		assertEquals(Order.Status.PAID, placed.status());
+		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
+		assertEquals(Saga.Step.PAID, fixture.sagas.byId.get(placed.id()).lastStep());
 		verify(fixture.inventory).reserve("MUG-RED", 2);
 		verify(fixture.payments).charge(placed.id(), "SUCCESS");
 		verify(fixture.inventory, never()).release(any(), anyInt());
@@ -57,6 +70,7 @@ class OrderServiceTest {
 		Order placed = fixture.service().place("k1", "FAILURE");
 
 		assertEquals(Order.Status.FAILED, placed.status());
+		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.get(placed.id()).status());
 		verify(fixture.inventory).reserve("MUG-RED", 2);
 		verify(fixture.inventory).release("MUG-RED", 2);
 		verify(fixture.carts, never()).clear();
@@ -72,13 +86,37 @@ class OrderServiceTest {
 		Order placed = service.place("k1", "DELAY");
 
 		assertEquals(Order.Status.PENDING_PAYMENT, placed.status());
+		assertEquals(Saga.Status.RUNNING, fixture.sagas.byId.get(placed.id()).status());
 		verify(fixture.inventory, never()).release(any(), anyInt());
 		verify(fixture.carts, never()).clear();
 
 		service.applyPayment(placed.id(), "SUCCEEDED");
 		assertEquals(Order.Status.PAID, fixture.stored.get().status());
+		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
 		service.applyPayment(placed.id(), "SUCCEEDED");
 		verify(fixture.inventory, never()).release(any(), anyInt());
+	}
+
+	@Test
+	void timeoutReleasesStockOnce() {
+		var fixture = new Fixture();
+		when(fixture.payments.charge(any(), eq("DELAY")))
+				.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "PENDING"));
+		var service = fixture.service();
+
+		Order placed = service.place("k1", "DELAY");
+		service.expireDue();
+		verify(fixture.inventory, never()).release(any(), anyInt());
+		assertEquals(Saga.Status.RUNNING, fixture.sagas.byId.get(placed.id()).status());
+
+		fixture.clock.set(T0.plusSeconds(11));
+		service.expireDue();
+		assertEquals(Order.Status.FAILED, fixture.stored.get().status());
+		assertEquals(Saga.Status.TIMED_OUT, fixture.sagas.byId.get(placed.id()).status());
+		verify(fixture.inventory, times(1)).release("MUG-RED", 2);
+
+		service.expireDue();
+		verify(fixture.inventory, times(1)).release("MUG-RED", 2);
 	}
 
 	@Test
@@ -102,6 +140,7 @@ class OrderServiceTest {
 		assertThrows(PaymentUnavailableException.class, () -> fixture.service().place("k1"));
 		verify(fixture.inventory).release("MUG-RED", 2);
 		assertEquals(Order.Status.FAILED, fixture.stored.get().status());
+		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.values().iterator().next().status());
 	}
 
 	@Test
@@ -117,6 +156,7 @@ class OrderServiceTest {
 		verify(fixture.keys, never()).remember(any(), any());
 		verify(fixture.payments, never()).charge(any(), any());
 		verify(fixture.carts, never()).clear();
+		assertEquals(0, fixture.sagas.byId.size());
 	}
 
 	@Test
@@ -132,6 +172,9 @@ class OrderServiceTest {
 				keys,
 				carts,
 				mock(PaymentClient.class),
+				new FakeSagas(),
+				Clock.fixed(T0, ZoneOffset.UTC),
+				TIMEOUT,
 				txManager());
 
 		assertThrows(EmptyCartException.class, () -> service.place("k1"));
@@ -176,6 +219,8 @@ class OrderServiceTest {
 		final IdempotencyStore keys = mock(IdempotencyStore.class);
 		final CartClient carts = mock(CartClient.class);
 		final PaymentClient payments = mock(PaymentClient.class);
+		final FakeSagas sagas = new FakeSagas();
+		final MutableClock clock = new MutableClock(T0);
 		final AtomicReference<Order> stored = new AtomicReference<>();
 
 		Fixture() {
@@ -189,7 +234,59 @@ class OrderServiceTest {
 		}
 
 		OrderService service() {
-			return new OrderService(orders, inventory, events, keys, carts, payments, txManager());
+			return new OrderService(
+					orders, inventory, events, keys, carts, payments, sagas, clock, TIMEOUT, txManager());
+		}
+	}
+
+	private static final class FakeSagas implements SagaRepository {
+
+		private final ConcurrentHashMap<UUID, Saga> byId = new ConcurrentHashMap<>();
+
+		@Override
+		public Saga save(Saga saga) {
+			byId.put(saga.orderId(), saga);
+			return saga;
+		}
+
+		@Override
+		public Optional<Saga> findByOrderId(UUID orderId) {
+			return Optional.ofNullable(byId.get(orderId));
+		}
+
+		@Override
+		public List<Saga> findExpired(Instant now) {
+			return byId.values().stream()
+					.filter(saga -> saga.running() && !saga.deadlineAt().isAfter(now))
+					.toList();
+		}
+	}
+
+	private static final class MutableClock extends Clock {
+
+		private Instant instant;
+
+		private MutableClock(Instant instant) {
+			this.instant = instant;
+		}
+
+		void set(Instant instant) {
+			this.instant = instant;
+		}
+
+		@Override
+		public ZoneId getZone() {
+			return ZoneOffset.UTC;
+		}
+
+		@Override
+		public Clock withZone(ZoneId zone) {
+			return this;
+		}
+
+		@Override
+		public Instant instant() {
+			return instant;
 		}
 	}
 }

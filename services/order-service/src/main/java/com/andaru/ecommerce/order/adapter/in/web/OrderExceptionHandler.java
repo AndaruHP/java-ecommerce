@@ -4,6 +4,7 @@ import com.andaru.ecommerce.order.application.EmptyCartException;
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
 import com.andaru.ecommerce.order.application.PaymentUnavailableException;
+import com.andaru.ecommerce.order.application.SagaNotFoundException;
 import com.andaru.ecommerce.order.application.SingleSkuCheckoutException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import java.util.List;
@@ -25,6 +26,13 @@ class OrderExceptionHandler {
 	ProblemDetail notFound(OrderNotFoundException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
 		problem.setTitle("Order Not Found");
+		return problem;
+	}
+
+	@ExceptionHandler(SagaNotFoundException.class)
+	ProblemDetail sagaNotFound(SagaNotFoundException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+		problem.setTitle("Saga Not Found");
 		return problem;
 	}
 

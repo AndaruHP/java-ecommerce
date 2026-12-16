@@ -36,4 +36,10 @@ public class OrderController {
 	public OrderResponse get(@PathVariable UUID id) {
 		return OrderResponse.from(orders.get(id));
 	}
+
+	@GetMapping("/{id}/saga")
+	@PreAuthorize("hasRole('customer')")
+	public SagaResponse saga(@PathVariable UUID id) {
+		return SagaResponse.from(orders.saga(id));
+	}
 }
