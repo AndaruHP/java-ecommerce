@@ -168,6 +168,24 @@ jobs:
       - name: Test
         run: chmod +x mvnw && ./mvnw -B test
 
+  recommendation-service:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/recommendation-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+          cache-dependency-path: |
+            pom.xml
+            services/recommendation-service/pom.xml
+      - name: Test
+        run: chmod +x mvnw && ./mvnw -B test
+
   search-service:
     runs-on: ubuntu-latest
     defaults:

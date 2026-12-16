@@ -27,6 +27,7 @@
 		<module>services/notification-service</module>
 		<module>services/review-service</module>
 		<module>services/search-service</module>
+		<module>services/recommendation-service</module>
 	</modules>
 	<properties>
 		<java.version>25</java.version>

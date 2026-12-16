@@ -52,7 +52,9 @@ class GatewayRoutingTest {
 	@Test
 	void yamlRegistersCatalogInventoryOrdersAndIdentityRoutes() {
 		var ids = routes.getRoutes().map(route -> route.getId()).collectList().block(Duration.ofSeconds(5));
-		assertEquals(Set.of("catalog", "inventory", "orders", "identity", "cart", "reviews", "search"), new HashSet<>(ids));
+		assertEquals(
+				Set.of("catalog", "inventory", "orders", "identity", "cart", "reviews", "search", "recommendations"),
+				new HashSet<>(ids));
 	}
 
 	@Test
