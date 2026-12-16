@@ -1,0 +1,11 @@
+title = "java-ecommerce"
+
+[allowlist]
+description = "Local Compose, Keycloak realm, and application.yml demo passwords — not production"
+paths = [
+  '''compose\.yaml$''',
+  '''deploy[/\\]keycloak[/\\]''',
+  '''deploy[/\\]debezium[/\\]''',
+  '''application\.yml$''',
+  '''load[/\\]k6[/\\]config\.js$''',
+]

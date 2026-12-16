@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M43 static analysis**.
+Current milestone: **M44 security scanning**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -47,3 +47,4 @@ Current milestone: **M43 static analysis**.
 - [M41 SLO dashboards](docs/learning/41-slo-dashboards.md)
 - [M42 profiling and tuning](docs/learning/42-profiling-and-tuning.md)
 - [M43 static analysis](docs/learning/43-static-analysis.md)
+- [M44 security scanning](docs/learning/44-security-scanning.md)
