@@ -50,6 +50,32 @@ class PaymentControllerTest {
 	}
 
 	@Test
+	void chargeReturnsLedgerWhenPresent() throws Exception {
+		var orderId = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		var paymentId = UUID.fromString("00000000-0000-4000-8000-000000000002");
+		var gross = com.andaru.ecommerce.payment.domain.Money.of("100000.00", "IDR");
+		var commission = gross.percent(10);
+		when(payments.charge(orderId, Payment.Outcome.SUCCESS))
+				.thenReturn(new Payment(
+						paymentId,
+						orderId,
+						Payment.Outcome.SUCCESS,
+						Payment.Status.SUCCEEDED,
+						gross,
+						commission,
+						gross.minus(commission)));
+		mvc.perform(post("/api/1.0/payments")
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("""
+								{"orderId":"%s","outcome":"SUCCESS"}
+								""".formatted(orderId)))
+				.andExpect(status().isCreated())
+				.andExpect(jsonPath("$.commission.amount").value("10000.00"))
+				.andExpect(jsonPath("$.payout.amount").value("90000.00"));
+	}
+
+	@Test
 	void chargeAsCustomerIsForbidden() throws Exception {
 		mvc.perform(post("/api/1.0/payments")
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))

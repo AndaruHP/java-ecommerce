@@ -9,6 +9,7 @@ import static org.mockito.Mockito.verify;
 import com.andaru.ecommerce.payment.application.port.Later;
 import com.andaru.ecommerce.payment.application.port.OrderWebhook;
 import com.andaru.ecommerce.payment.application.port.PaymentRepository;
+import com.andaru.ecommerce.payment.domain.Money;
 import com.andaru.ecommerce.payment.domain.Payment;
 import java.util.ArrayList;
 import java.util.Optional;
@@ -27,6 +28,9 @@ class PaymentServiceTest {
 		var payment = service.charge(orderId, Payment.Outcome.SUCCESS);
 
 		assertEquals(Payment.Status.SUCCEEDED, payment.status());
+		assertEquals(Payment.FAKE_GROSS, payment.gross());
+		assertEquals(Money.of("10000.00", "IDR"), payment.commission());
+		assertEquals(Money.of("90000.00", "IDR"), payment.payout());
 		verify(webhooks).notify(payment);
 	}
 
@@ -36,6 +40,7 @@ class PaymentServiceTest {
 		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
 		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE);
 		assertEquals(Payment.Status.FAILED, payment.status());
+		org.junit.jupiter.api.Assertions.assertNull(payment.commission());
 		verify(webhooks).notify(payment);
 	}
 
@@ -54,6 +59,7 @@ class PaymentServiceTest {
 		deferred.getFirst().run();
 		var finished = service.get(payment.id());
 		assertEquals(Payment.Status.SUCCEEDED, finished.status());
+		assertEquals(Money.of("10000.00", "IDR"), finished.commission());
 		verify(webhooks).notify(finished);
 	}
 

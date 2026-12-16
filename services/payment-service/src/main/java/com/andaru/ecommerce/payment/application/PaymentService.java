@@ -49,6 +49,10 @@ public class PaymentService {
 
 	private void complete(Payment payment, Payment.Status status) {
 		var next = payment.status() == Payment.Status.PENDING ? payment.withStatus(status) : payment;
+		if (status == Payment.Status.SUCCEEDED && next.gross() == null) {
+			var commission = Payment.FAKE_GROSS.percent(Payment.COMMISSION_PERCENT);
+			next = next.withLedger(Payment.FAKE_GROSS, commission, Payment.FAKE_GROSS.minus(commission));
+		}
 		payments.save(next);
 		webhooks.notify(next);
 	}
