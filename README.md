@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M39 gateway rate limiting**.
+Current milestone: **M40 k6 scenarios**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -43,3 +43,4 @@ Current milestone: **M39 gateway rate limiting**.
 - [M37 recommendation-service](docs/learning/37-recommendation-service.md)
 - [M38 admin-service](docs/learning/38-admin-service.md)
 - [M39 gateway rate limiting](docs/learning/39-gateway-rate-limit.md)
+- [M40 k6 scenarios](docs/learning/40-k6-scenarios.md)
