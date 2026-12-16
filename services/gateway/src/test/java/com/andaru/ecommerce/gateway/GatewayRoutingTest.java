@@ -53,7 +53,16 @@ class GatewayRoutingTest {
 	void yamlRegistersCatalogInventoryOrdersAndIdentityRoutes() {
 		var ids = routes.getRoutes().map(route -> route.getId()).collectList().block(Duration.ofSeconds(5));
 		assertEquals(
-				Set.of("catalog", "inventory", "orders", "identity", "cart", "reviews", "search", "recommendations"),
+				Set.of(
+						"catalog",
+						"inventory",
+						"orders",
+						"identity",
+						"cart",
+						"reviews",
+						"search",
+						"recommendations",
+						"admin"),
 				new HashSet<>(ids));
 	}
 
@@ -100,6 +109,11 @@ class GatewayRoutingTest {
 	@Test
 	void cartWithoutTokenIsUnauthorized() {
 		http.get().uri("/api/1.0/cart").exchange().expectStatus().isUnauthorized();
+	}
+
+	@Test
+	void adminWithoutTokenIsUnauthorized() {
+		http.get().uri("/api/1.0/admin/payouts").exchange().expectStatus().isUnauthorized();
 	}
 
 	@Test

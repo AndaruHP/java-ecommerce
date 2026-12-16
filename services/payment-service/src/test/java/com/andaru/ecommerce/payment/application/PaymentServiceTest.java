@@ -12,6 +12,7 @@ import com.andaru.ecommerce.payment.application.port.PaymentRepository;
 import com.andaru.ecommerce.payment.domain.Money;
 import com.andaru.ecommerce.payment.domain.Payment;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -42,6 +43,15 @@ class PaymentServiceTest {
 		assertEquals(Payment.Status.FAILED, payment.status());
 		org.junit.jupiter.api.Assertions.assertNull(payment.commission());
 		verify(webhooks).notify(payment);
+	}
+
+	@Test
+	void succeededOmitsFailedCharges() {
+		var service = new PaymentService(new FakePayments(), mock(OrderWebhook.class), run -> {});
+		service.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS);
+		service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE);
+		assertEquals(1, service.succeeded().size());
+		assertEquals(Payment.Status.SUCCEEDED, service.succeeded().getFirst().status());
 	}
 
 	@Test
@@ -94,6 +104,11 @@ class PaymentServiceTest {
 		@Override
 		public Optional<Payment> findById(UUID id) {
 			return Optional.ofNullable(byId.get(id));
+		}
+
+		@Override
+		public List<Payment> findAll() {
+			return List.copyOf(byId.values());
 		}
 	}
 }

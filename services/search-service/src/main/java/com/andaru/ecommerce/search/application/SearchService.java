@@ -17,7 +17,11 @@ public class SearchService {
 	}
 
 	public void accept(UUID id, String name, String sellerId, List<String> skus) {
-		index.put(new IndexedProduct(id, name, sellerId, skus));
+		accept(id, name, sellerId, skus, false);
+	}
+
+	public void accept(UUID id, String name, String sellerId, List<String> skus, boolean hidden) {
+		index.put(new IndexedProduct(id, name, sellerId, skus, hidden));
 	}
 
 	public SearchPage search(String query, String sellerId) {

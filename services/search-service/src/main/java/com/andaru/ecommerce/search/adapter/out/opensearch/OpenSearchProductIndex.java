@@ -74,7 +74,8 @@ class OpenSearchProductIndex implements ProductIndex {
 								"name",
 								Map.of("type", "text", "fields", Map.of("keyword", Map.of("type", "keyword"))),
 								"sellerId", Map.of("type", "keyword"),
-								"skus", Map.of("type", "keyword"))));
+								"skus", Map.of("type", "keyword"),
+								"hidden", Map.of("type", "boolean"))));
 		send(HttpRequest.newBuilder(base.resolve(INDEX))
 				.header("Content-Type", "application/json")
 				.PUT(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(mapping)))
@@ -90,9 +91,12 @@ class OpenSearchProductIndex implements ProductIndex {
 		} else {
 			bool.put("must", List.of(Map.of("match_all", Map.of())));
 		}
+		var filters = new java.util.ArrayList<Map<String, Object>>();
+		filters.add(Map.of("term", Map.of("hidden", false)));
 		if (sellerId != null && !sellerId.isBlank()) {
-			bool.put("filter", List.of(Map.of("term", Map.of("sellerId", sellerId))));
+			filters.add(Map.of("term", Map.of("sellerId", sellerId)));
 		}
+		bool.put("filter", filters);
 		return Map.of(
 				"query",
 				Map.of("bool", bool),
@@ -113,10 +117,10 @@ class OpenSearchProductIndex implements ProductIndex {
 		}
 	}
 
-	record Document(UUID id, String name, String sellerId, List<String> skus) {
+	record Document(UUID id, String name, String sellerId, List<String> skus, boolean hidden) {
 
 		static Document from(IndexedProduct product) {
-			return new Document(product.id(), product.name(), product.sellerId(), product.skus());
+			return new Document(product.id(), product.name(), product.sellerId(), product.skus(), product.hidden());
 		}
 	}
 
@@ -128,7 +132,7 @@ class OpenSearchProductIndex implements ProductIndex {
 					: hits.hits().stream()
 							.map(Hit::source)
 							.filter(doc -> doc != null)
-							.map(doc -> new IndexedProduct(doc.id(), doc.name(), doc.sellerId(), doc.skus()))
+							.map(doc -> new IndexedProduct(doc.id(), doc.name(), doc.sellerId(), doc.skus(), doc.hidden()))
 							.toList();
 			var sellers = aggregations == null || aggregations.get("sellers") == null
 					? List.<SearchPage.Facet>of()

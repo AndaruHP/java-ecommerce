@@ -72,18 +72,19 @@ class RedisProductCache implements ProductCache {
 		return "catalog:sku:" + sku;
 	}
 
-	record CachedProduct(UUID id, String name, String sellerId, List<CachedSku> skus) {
+	record CachedProduct(UUID id, String name, String sellerId, boolean hidden, List<CachedSku> skus) {
 
 		static CachedProduct from(Product product) {
 			return new CachedProduct(
 					product.id(),
 					product.name(),
 					product.sellerId(),
+					product.hidden(),
 					product.skus().stream().map(CachedSku::from).toList());
 		}
 
 		Product toDomain() {
-			return new Product(id, name, skus.stream().map(CachedSku::toDomain).toList(), sellerId);
+			return new Product(id, name, skus.stream().map(CachedSku::toDomain).toList(), sellerId, hidden);
 		}
 	}
 

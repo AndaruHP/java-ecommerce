@@ -41,20 +41,37 @@ public class ProductService {
 		return renamed;
 	}
 
+	public Product hide(UUID id) {
+		var current = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+		var hidden = products.save(current.hide());
+		cache.evict(current);
+		cache.evict(hidden);
+		events.changed(hidden);
+		return hidden;
+	}
+
 	public Product get(UUID id) {
-		return cache.findById(id).orElseGet(() -> {
-			var found = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
-			cache.put(found);
-			return found;
+		var found = cache.findById(id).orElseGet(() -> {
+			var loaded = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+			cache.put(loaded);
+			return loaded;
 		});
+		if (found.hidden()) {
+			throw new ProductNotFoundException(id);
+		}
+		return found;
 	}
 
 	public Product getBySku(String sku) {
-		return cache.findBySku(sku).orElseGet(() -> {
-			var found = products.findBySku(sku).orElseThrow(() -> new ProductNotFoundException(sku));
-			cache.put(found);
-			return found;
+		var found = cache.findBySku(sku).orElseGet(() -> {
+			var loaded = products.findBySku(sku).orElseThrow(() -> new ProductNotFoundException(sku));
+			cache.put(loaded);
+			return loaded;
 		});
+		if (found.hidden()) {
+			throw new ProductNotFoundException(sku);
+		}
+		return found;
 	}
 
 	public PagedProducts list(int page, int size) {

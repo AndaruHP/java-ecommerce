@@ -19,3 +19,4 @@ scrape_configs:
           - host.docker.internal:8092
           - host.docker.internal:8094
           - host.docker.internal:8095
+          - host.docker.internal:8096

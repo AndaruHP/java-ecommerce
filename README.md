@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M37 recommendation-service**.
+Current milestone: **M38 admin-service**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -41,3 +41,4 @@ Current milestone: **M37 recommendation-service**.
 - [M35 catalog cache](docs/learning/35-catalog-cache.md)
 - [M36 search-service](docs/learning/36-search-service.md)
 - [M37 recommendation-service](docs/learning/37-recommendation-service.md)
+- [M38 admin-service](docs/learning/38-admin-service.md)

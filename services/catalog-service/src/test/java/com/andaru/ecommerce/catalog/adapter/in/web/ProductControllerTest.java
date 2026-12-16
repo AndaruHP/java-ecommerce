@@ -130,6 +130,25 @@ class ProductControllerTest {
 	}
 
 	@Test
+	void adminHidesProduct() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(products.hide(id))
+				.thenReturn(new Product(id, "Mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))), "sub-bob", true));
+		mvc.perform(post(PRODUCTS + "/{id}/hide", id)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_admin"))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.hidden").value(true));
+	}
+
+	@Test
+	void sellerCannotHide() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		mvc.perform(post(PRODUCTS + "/{id}/hide", id)
+						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_seller"))))
+				.andExpect(status().isForbidden());
+	}
+
+	@Test
 	void sellerRenamesOwnProduct() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
 		when(products.rename(id, "Big mug", "sub-bob", false))

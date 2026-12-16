@@ -48,6 +48,12 @@ public class ProductController {
 		return ProductResponse.from(products.rename(id, request.name(), jwt.getSubject(), admin));
 	}
 
+	@PostMapping("/{id}/hide")
+	@PreAuthorize("hasRole('admin')")
+	public ProductResponse hide(@PathVariable UUID id) {
+		return ProductResponse.from(products.hide(id));
+	}
+
 	@GetMapping
 	public ProductPageResponse list(
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {

@@ -64,6 +64,16 @@ class ProductPersistenceIT {
 	}
 
 	@Test
+	void hideRemovesFromPublicGetAndList() {
+		Product created = products.create(
+				"Hidden teapot", List.of(new Sku("TEA-HIDE", Money.of("10000.00", "IDR"))), "sub-bob");
+		products.hide(created.id());
+		assertThrows(ProductNotFoundException.class, () -> products.get(created.id()));
+		var page = products.list(0, 50);
+		assertEquals(true, page.items().stream().noneMatch(product -> product.id().equals(created.id())));
+	}
+
+	@Test
 	void listPagesByName() {
 		var sku = List.of(new Sku("MUG", Money.of("10000.00", "IDR")));
 		products.create("Beta mug", sku, "sub-bob");

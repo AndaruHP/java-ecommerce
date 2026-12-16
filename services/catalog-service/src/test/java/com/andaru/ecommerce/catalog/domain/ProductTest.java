@@ -57,6 +57,13 @@ class ProductTest {
 	}
 
 	@Test
+	void hideMarksProductHidden() {
+		var original = new Product(UUID.randomUUID(), "Mug", List.of(sku("MUG-RED", "25000.00")), "sub-bob");
+		assertEquals(false, original.hidden());
+		assertEquals(true, original.hide().hidden());
+	}
+
+	@Test
 	void renameKeepsIdSellerAndSkus() {
 		var id = UUID.randomUUID();
 		var original = new Product(id, "Mug", List.of(sku("MUG-RED", "25000.00")), "sub-bob");

@@ -29,13 +29,14 @@ class KafkaProductEvents implements ProductEvents {
 		kafka.send(TOPIC, product.id().toString(), json.writeValueAsBytes(ProductChangedMessage.from(product)));
 	}
 
-	record ProductChangedMessage(UUID id, String name, String sellerId, List<SkuView> skus) {
+	record ProductChangedMessage(UUID id, String name, String sellerId, boolean hidden, List<SkuView> skus) {
 
 		static ProductChangedMessage from(Product product) {
 			return new ProductChangedMessage(
 					product.id(),
 					product.name(),
 					product.sellerId(),
+					product.hidden(),
 					product.skus().stream().map(SkuView::from).toList());
 		}
 	}

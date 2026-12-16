@@ -2,6 +2,7 @@ package com.andaru.ecommerce.payment.adapter.in.web;
 
 import com.andaru.ecommerce.payment.application.PaymentService;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -28,6 +29,12 @@ public class PaymentController {
 	public ResponseEntity<PaymentResponse> charge(@Valid @RequestBody ChargeRequest request) {
 		var created = payments.charge(request.orderId(), request.outcome());
 		return ResponseEntity.status(HttpStatus.CREATED).body(PaymentResponse.from(created));
+	}
+
+	@GetMapping
+	@PreAuthorize("hasAnyRole('admin', 'service')")
+	public List<PaymentResponse> succeeded() {
+		return payments.succeeded().stream().map(PaymentResponse::from).toList();
 	}
 
 	@GetMapping("/{id}")

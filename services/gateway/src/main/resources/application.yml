@@ -22,6 +22,9 @@ search:
 recommendations:
   uri: http://localhost:8095
 
+admin:
+  uri: http://localhost:8096
+
 spring:
   application:
     name: gateway
@@ -82,6 +85,10 @@ spring:
               uri: ${recommendations.uri}
               predicates:
                 - Path=/api/1.0/recommendations,/api/1.0/recommendations/**
+            - id: admin
+              uri: ${admin.uri}
+              predicates:
+                - Path=/api/1.0/admin,/api/1.0/admin/**
 
 server:
   port: 8080

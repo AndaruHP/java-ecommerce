@@ -4,7 +4,11 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-public record IndexedProduct(UUID id, String name, String sellerId, List<String> skus) {
+public record IndexedProduct(UUID id, String name, String sellerId, List<String> skus, boolean hidden) {
+
+	public IndexedProduct(UUID id, String name, String sellerId, List<String> skus) {
+		this(id, name, sellerId, skus, false);
+	}
 
 	public IndexedProduct {
 		Objects.requireNonNull(id, "id");
@@ -20,6 +24,9 @@ public record IndexedProduct(UUID id, String name, String sellerId, List<String>
 	}
 
 	public boolean matches(String query) {
+		if (hidden) {
+			return false;
+		}
 		if (query == null || query.isBlank()) {
 			return true;
 		}

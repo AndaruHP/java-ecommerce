@@ -2,6 +2,7 @@ package com.andaru.ecommerce.payment.adapter.out.memory;
 
 import com.andaru.ecommerce.payment.application.port.PaymentRepository;
 import com.andaru.ecommerce.payment.domain.Payment;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -21,5 +22,10 @@ class InMemoryPayments implements PaymentRepository {
 	@Override
 	public Optional<Payment> findById(UUID id) {
 		return Optional.ofNullable(byId.get(id));
+	}
+
+	@Override
+	public List<Payment> findAll() {
+		return List.copyOf(byId.values());
 	}
 }

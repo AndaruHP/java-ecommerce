@@ -11,8 +11,13 @@ public final class Product {
 	private final String name;
 	private final String sellerId;
 	private final List<Sku> skus;
+	private final boolean hidden;
 
 	public Product(UUID id, String name, List<Sku> skus, String sellerId) {
+		this(id, name, skus, sellerId, false);
+	}
+
+	public Product(UUID id, String name, List<Sku> skus, String sellerId, boolean hidden) {
 		this.id = Objects.requireNonNull(id, "id");
 		if (name == null || name.isBlank()) {
 			throw new IllegalArgumentException("name must not be blank");
@@ -32,6 +37,7 @@ public final class Product {
 		}
 		this.name = name.trim();
 		this.skus = List.copyOf(skus);
+		this.hidden = hidden;
 	}
 
 	public UUID id() {
@@ -50,7 +56,15 @@ public final class Product {
 		return skus;
 	}
 
+	public boolean hidden() {
+		return hidden;
+	}
+
 	public Product rename(String name) {
-		return new Product(id, name, skus, sellerId);
+		return new Product(id, name, skus, sellerId, hidden);
+	}
+
+	public Product hide() {
+		return new Product(id, name, skus, sellerId, true);
 	}
 }

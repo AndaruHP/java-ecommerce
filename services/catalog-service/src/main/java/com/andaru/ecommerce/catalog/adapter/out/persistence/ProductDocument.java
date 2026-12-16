@@ -10,19 +10,20 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 @Document("products")
-record ProductDocument(@Id UUID id, String name, String sellerId, List<SkuDocument> skus) {
+record ProductDocument(@Id UUID id, String name, String sellerId, List<SkuDocument> skus, Boolean hidden) {
 
 	static ProductDocument from(Product product) {
 		return new ProductDocument(
 				product.id(),
 				product.name(),
 				product.sellerId(),
-				product.skus().stream().map(SkuDocument::from).toList());
+				product.skus().stream().map(SkuDocument::from).toList(),
+				product.hidden());
 	}
 
 	Product toDomain() {
 		var owner = sellerId == null || sellerId.isBlank() ? "unknown" : sellerId;
-		return new Product(id, name, skus.stream().map(SkuDocument::toDomain).toList(), owner);
+		return new Product(id, name, skus.stream().map(SkuDocument::toDomain).toList(), owner, Boolean.TRUE.equals(hidden));
 	}
 }
 

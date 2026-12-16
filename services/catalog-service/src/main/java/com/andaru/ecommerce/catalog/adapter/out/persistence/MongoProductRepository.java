@@ -44,11 +44,12 @@ class MongoProductRepository implements ProductRepository {
 
 	@Override
 	public PagedProducts findPage(int page, int size) {
+		var visible = Criteria.where("hidden").ne(true);
 		var pageable = PageRequest.of(page, size, Sort.by("name").ascending());
-		var items = mongo.find(new Query().with(pageable), ProductDocument.class).stream()
+		var items = mongo.find(Query.query(visible).with(pageable), ProductDocument.class).stream()
 				.map(ProductDocument::toDomain)
 				.toList();
-		long total = mongo.count(new Query(), ProductDocument.class);
+		long total = mongo.count(Query.query(visible), ProductDocument.class);
 		return new PagedProducts(items, page, size, total);
 	}
 }

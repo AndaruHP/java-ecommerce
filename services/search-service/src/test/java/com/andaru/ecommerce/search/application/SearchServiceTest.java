@@ -34,6 +34,14 @@ class SearchServiceTest {
 	}
 
 	@Test
+	void hiddenProductsAreDropped() {
+		var service = new SearchService(new MapIndex());
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		service.accept(id, "Ceramic mug", "sub-bob", List.of("MUG-RED"), true);
+		assertEquals(0, service.search("mug", null).items().size());
+	}
+
+	@Test
 	void renameReplacesTheDocument() {
 		var service = new SearchService(new MapIndex());
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");

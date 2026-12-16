@@ -47,6 +47,14 @@ class ProductServiceTest {
 	}
 
 	@Test
+	void hideMakesPublicGetNotFound() {
+		var service = new ProductService(new MapProducts(), new MapCache(), product -> {});
+		var created = service.create("Mug", List.of(sku("MUG-RED")), "sub-bob");
+		assertEquals(true, service.hide(created.id()).hidden());
+		assertThrows(ProductNotFoundException.class, () -> service.get(created.id()));
+	}
+
+	@Test
 	void renameBySomeoneElseIsForbidden() {
 		var service = new ProductService(new MapProducts(), new MapCache(), product -> {});
 		var created = service.create("Mug", List.of(sku("MUG-RED")), "sub-bob");

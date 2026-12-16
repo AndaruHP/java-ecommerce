@@ -4,6 +4,7 @@ import com.andaru.ecommerce.payment.application.port.Later;
 import com.andaru.ecommerce.payment.application.port.OrderWebhook;
 import com.andaru.ecommerce.payment.application.port.PaymentRepository;
 import com.andaru.ecommerce.payment.domain.Payment;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 
@@ -41,6 +42,10 @@ public class PaymentService {
 
 	public Payment get(UUID id) {
 		return payments.findById(id).orElseThrow(() -> new PaymentNotFoundException(id));
+	}
+
+	public List<Payment> succeeded() {
+		return payments.findAll().stream().filter(payment -> payment.status() == Payment.Status.SUCCEEDED).toList();
 	}
 
 	private void complete(UUID id, Payment.Status status) {
