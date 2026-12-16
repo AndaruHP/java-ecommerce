@@ -1,0 +1,81 @@
+body {
+	font-family: sans-serif;
+	max-width: 56rem;
+	margin: 1.5rem auto;
+	padding: 0 1rem;
+	line-height: 1.4;
+}
+
+header nav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem 1rem;
+	align-items: baseline;
+	padding-bottom: 0.75rem;
+	margin-bottom: 1rem;
+	border-bottom: 1px solid;
+}
+
+header nav a {
+	text-decoration: none;
+}
+
+header nav .who {
+	margin-left: auto;
+}
+
+main section {
+	margin-bottom: 1.5rem;
+}
+
+label,
+input,
+select,
+textarea,
+button {
+	font: inherit;
+	display: block;
+	margin: 0.35rem 0;
+}
+
+input,
+select,
+textarea {
+	width: min(100%, 24rem);
+	padding: 0.25rem;
+}
+
+textarea {
+	min-height: 4rem;
+}
+
+button {
+	padding: 0.3rem 0.7rem;
+	cursor: pointer;
+}
+
+table {
+	border-collapse: collapse;
+	width: 100%;
+}
+
+th,
+td {
+	border: 1px solid;
+	padding: 0.35rem 0.5rem;
+	text-align: left;
+}
+
+ul {
+	padding-left: 1.2rem;
+}
+
+.flash {
+	border: 1px solid;
+	padding: 0.5rem 0.75rem;
+	margin-bottom: 1rem;
+}
+
+.muted {
+	opacity: 0.75;
+}

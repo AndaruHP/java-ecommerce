@@ -145,6 +145,20 @@ class GatewayRoutingTest {
                 .contentTypeCompatibleWith(MediaType.TEXT_HTML);
     }
 
+    @Test
+    void storefrontAssetsAndPagesArePublic() {
+        http.get().uri("/js/app.js").exchange().expectStatus().isOk();
+        http.get().uri("/css/app.css").exchange().expectStatus().isOk();
+        http.get()
+                .uri("/account.html")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.TEXT_HTML);
+        http.get().uri("/no-such-page.html").exchange().expectStatus().isNotFound();
+    }
+
     private static HttpServer startCatalog() {
         try {
             var server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
