@@ -1,6 +1,9 @@
 spring:
   application:
     name: inventory-service
+  threads:
+    virtual:
+      enabled: true
   mvc:
     problemdetails:
       enabled: true
@@ -11,6 +14,10 @@ spring:
     url: jdbc:postgresql://localhost:5432/inventory
     username: inventory
     password: inventory
+    hikari:
+      pool-name: inventory
+      maximum-pool-size: 10
+      minimum-idle: 10
   jpa:
     open-in-view: false
     hibernate:

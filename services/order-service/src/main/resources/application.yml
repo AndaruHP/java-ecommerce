@@ -1,6 +1,9 @@
 spring:
   application:
     name: order-service
+  threads:
+    virtual:
+      enabled: true
   mvc:
     problemdetails:
       enabled: true
@@ -12,6 +15,10 @@ spring:
     url: jdbc:postgresql://localhost:5432/orders
     username: orders
     password: orders
+    hikari:
+      pool-name: orders
+      maximum-pool-size: 10
+      minimum-idle: 10
   jpa:
     open-in-view: false
     hibernate:
