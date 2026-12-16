@@ -15,3 +15,6 @@ target/
 .DS_Store
 .env
 HELP.md
+*.http
+http-client.env.json
+http-client.private.env.json

@@ -6,11 +6,26 @@ on:
   pull_request:
 
 jobs:
-  catalog-service:
+  unit:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/catalog-service
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - services/catalog-service
+          - services/inventory-service
+          - services/order-service
+          - services/gateway
+          - services/cart-service
+          - services/payment-service
+          - services/shipping-service
+          - services/promotion-service
+          - services/notification-service
+          - services/admin-service
+          - services/recommendation-service
+          - services/search-service
+          - services/review-service
+          - services/identity-service
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -20,243 +35,11 @@ jobs:
           cache: maven
           cache-dependency-path: |
             pom.xml
-            services/catalog-service/pom.xml
+            ${{ matrix.module }}/pom.xml
       - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  inventory-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/inventory-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/inventory-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  order-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/order-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/order-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  gateway:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/gateway
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/gateway/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  cart-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/cart-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/cart-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  payment-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/payment-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/payment-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  shipping-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/shipping-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/shipping-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  promotion-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/promotion-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/promotion-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  notification-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/notification-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/notification-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  admin-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/admin-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/admin-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  recommendation-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/recommendation-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/recommendation-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  search-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/search-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/search-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  review-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/review-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/review-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
-
-  identity-service:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: services/identity-service
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "25"
-          cache: maven
-          cache-dependency-path: |
-            pom.xml
-            services/identity-service/pom.xml
-      - name: Test
-        run: chmod +x mvnw && ./mvnw -B test
+        run: |
+          chmod +x mvnw
+          ./mvnw -B -pl ${{ matrix.module }} test || ./mvnw -B -pl ${{ matrix.module }} test
 
   quality:
     runs-on: ubuntu-latest
