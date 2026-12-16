@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M28 Avro and Schema Registry**.
+Current milestone: **M29 Debezium CDC**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -32,3 +32,4 @@ Current milestone: **M28 Avro and Schema Registry**.
 - [M26 saga orchestration](docs/learning/26-saga-orchestration.md)
 - [M27 saga tracking](docs/learning/27-saga-tracking.md)
 - [M28 Avro and Schema Registry](docs/learning/28-avro-schema-registry.md)
+- [M29 Debezium CDC](docs/learning/29-debezium-cdc.md)

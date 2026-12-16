@@ -7,6 +7,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 import java.util.UUID;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "outbox")
@@ -21,8 +23,9 @@ class OutboxEntity {
 	@Column(name = "message_key", nullable = false, length = 64)
 	private String messageKey;
 
-	@Column(nullable = false, columnDefinition = "TEXT")
-	private String payload;
+	@JdbcTypeCode(SqlTypes.BINARY)
+	@Column(nullable = false, columnDefinition = "BYTEA")
+	private byte[] payload;
 
 	@Column(length = 55)
 	private String traceparent;
@@ -35,7 +38,7 @@ class OutboxEntity {
 
 	protected OutboxEntity() {}
 
-	static OutboxEntity queued(String topic, String key, String payload, String traceparent) {
+	static OutboxEntity queued(String topic, String key, byte[] payload, String traceparent) {
 		var entity = new OutboxEntity();
 		entity.id = UUID.randomUUID();
 		entity.topic = topic;

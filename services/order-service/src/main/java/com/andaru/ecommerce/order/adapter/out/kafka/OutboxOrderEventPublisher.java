@@ -11,11 +11,13 @@ import org.springframework.stereotype.Component;
 class OutboxOrderEventPublisher implements OrderEventPublisher {
 
 	private final Outbox outbox;
+	private final OrderPlacedAvro avro;
 	private final Tracer tracer;
 	private final Propagator propagator;
 
-	OutboxOrderEventPublisher(Outbox outbox, Tracer tracer, Propagator propagator) {
+	OutboxOrderEventPublisher(Outbox outbox, OrderPlacedAvro avro, Tracer tracer, Propagator propagator) {
 		this.outbox = outbox;
+		this.avro = avro;
 		this.tracer = tracer;
 		this.propagator = propagator;
 	}
@@ -25,7 +27,7 @@ class OutboxOrderEventPublisher implements OrderEventPublisher {
 		outbox.enqueue(
 				OrderPlacedMessage.TOPIC,
 				order.id().toString(),
-				OrderPlacedMessage.json(order),
+				avro.encode(OrderPlacedMessage.from(order)),
 				TraceParents.current(tracer, propagator));
 	}
 }

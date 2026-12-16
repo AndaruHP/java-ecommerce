@@ -5,29 +5,24 @@ import io.micrometer.tracing.Span;
 import io.micrometer.tracing.Tracer;
 import io.micrometer.tracing.propagation.Propagator;
 import java.util.concurrent.TimeUnit;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 @Component
+@ConditionalOnProperty(name = "outbox.poller.enabled", havingValue = "true")
 class OutboxPoller {
 
 	private final Outbox outbox;
 	private final KafkaTemplate<String, byte[]> kafka;
-	private final OrderPlacedAvro avro;
 	private final Tracer tracer;
 	private final Propagator propagator;
 
-	OutboxPoller(
-			Outbox outbox,
-			KafkaTemplate<String, byte[]> kafka,
-			OrderPlacedAvro avro,
-			Tracer tracer,
-			Propagator propagator) {
+	OutboxPoller(Outbox outbox, KafkaTemplate<String, byte[]> kafka, Tracer tracer, Propagator propagator) {
 		this.outbox = outbox;
 		this.kafka = kafka;
-		this.avro = avro;
 		this.tracer = tracer;
 		this.propagator = propagator;
 	}
@@ -51,13 +46,12 @@ class OutboxPoller {
 	}
 
 	private void publish(Outbox.Message row, Span span) throws Exception {
-		var payload = avro.encode(OrderPlacedMessage.parseJson(row.payload()));
 		if (span == null) {
-			kafka.send(row.topic(), row.key(), payload).get(5, TimeUnit.SECONDS);
+			kafka.send(row.topic(), row.key(), row.payload()).get(5, TimeUnit.SECONDS);
 			return;
 		}
 		try (var ignored = tracer.withSpan(span)) {
-			kafka.send(row.topic(), row.key(), payload).get(5, TimeUnit.SECONDS);
+			kafka.send(row.topic(), row.key(), row.payload()).get(5, TimeUnit.SECONDS);
 		}
 	}
 }

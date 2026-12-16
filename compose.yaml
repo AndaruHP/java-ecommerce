@@ -27,6 +27,7 @@ services:
 
   postgres:
     image: postgres:17-alpine
+    command: ["postgres", "-c", "wal_level=logical"]
     ports:
       - "5432:5432"
     environment:
@@ -92,6 +93,51 @@ services:
       kafka:
         condition: service_healthy
 
+  connect:
+    image: quay.io/debezium/connect:3.2.7.Final
+    ports:
+      - "8093:8083"
+    environment:
+      BOOTSTRAP_SERVERS: kafka:19092
+      GROUP_ID: marketplace
+      CONFIG_STORAGE_TOPIC: connect.configs
+      OFFSET_STORAGE_TOPIC: connect.offsets
+      STATUS_STORAGE_TOPIC: connect.status
+      CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: "1"
+      CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: "1"
+    depends_on:
+      kafka:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8083/ || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  connect-init:
+    image: curlimages/curl:8.15.0
+    depends_on:
+      connect:
+        condition: service_healthy
+    volumes:
+      - ./deploy/debezium/orders-outbox.json:/orders-outbox.json:ro
+    restart: on-failure
+    command:
+      [
+        "-sf",
+        "-X",
+        "PUT",
+        "-H",
+        "Content-Type: application/json",
+        "--data-binary",
+        "@/orders-outbox.json",
+        "http://connect:8083/connectors/orders-outbox/config"
+      ]
+
   kafka-ui:
     image: kafbat/kafka-ui:latest
     ports:
@@ -101,11 +147,15 @@ services:
       KAFKA_CLUSTERS_0_NAME: marketplace
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:19092
       KAFKA_CLUSTERS_0_SCHEMAREGISTRY: http://schema-registry:8081
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_NAME: debezium
+      KAFKA_CLUSTERS_0_KAFKACONNECT_0_ADDRESS: http://connect:8083
     depends_on:
       kafka:
         condition: service_healthy
       schema-registry:
         condition: service_started
+      connect:
+        condition: service_healthy
 
   prometheus:
     image: prom/prometheus:v3.16.0

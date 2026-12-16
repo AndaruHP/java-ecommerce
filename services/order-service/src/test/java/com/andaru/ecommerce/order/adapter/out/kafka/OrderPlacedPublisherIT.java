@@ -38,6 +38,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @TestPropertySource(properties = {
 		"inventory.oauth2=false",
 		"spring.task.scheduling.enabled=false",
+		"outbox.poller.enabled=true",
 		"outbox.poll-delay-ms=3600000",
 		"schema.registry.url=memory"
 })
@@ -87,6 +88,12 @@ class OrderPlacedPublisherIT {
 					.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED"));
 			var placed = orders.place("it-1");
 			assertEquals(1, unpublished());
+			var storedPayload = jdbc.queryForObject("select payload from outbox", byte[].class);
+			assertNotNull(storedPayload);
+			assertEquals(0, storedPayload[0]);
+			var storedAvro = avro.decode(storedPayload);
+			assertEquals(placed.id(), storedAvro.orderId());
+			assertEquals("MUG-RED", storedAvro.sku());
 			var stored = jdbc.queryForObject("select traceparent from outbox", String.class);
 			assertNotNull(stored);
 			assertTrue(stored.startsWith("00-"));
