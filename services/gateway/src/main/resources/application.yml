@@ -25,6 +25,12 @@ recommendations:
 admin:
   uri: http://localhost:8096
 
+shipping:
+  uri: http://localhost:8088
+
+notifications:
+  uri: http://localhost:8090
+
 gateway:
   rate-limit:
     redis: true
@@ -52,6 +58,7 @@ spring:
             cors-configurations:
               '[/**]':
                 allowedOrigins:
+                  - http://localhost:8080
                   - http://localhost:3000
                 allowedMethods:
                   - GET
@@ -99,6 +106,14 @@ spring:
               uri: ${admin.uri}
               predicates:
                 - Path=/api/1.0/admin,/api/1.0/admin/**
+            - id: shipping
+              uri: ${shipping.uri}
+              predicates:
+                - Path=/api/1.0/shipping,/api/1.0/shipping/**
+            - id: notifications
+              uri: ${notifications.uri}
+              predicates:
+                - Path=/api/1.0/notifications,/api/1.0/notifications/**
 
 server:
   port: 8080

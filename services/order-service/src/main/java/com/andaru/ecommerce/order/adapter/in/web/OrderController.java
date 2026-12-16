@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.order.adapter.in.web;
 
 import com.andaru.ecommerce.order.application.OrderService;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -36,15 +37,21 @@ public class OrderController {
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 
+	@GetMapping
+	@PreAuthorize("hasRole('customer')")
+	public List<OrderResponse> list(@AuthenticationPrincipal Jwt jwt) {
+		return orders.listForBuyer(jwt.getSubject()).stream().map(OrderResponse::from).toList();
+	}
+
 	@GetMapping("/{id}")
 	@PreAuthorize("hasRole('customer')")
-	public OrderResponse get(@PathVariable UUID id) {
-		return OrderResponse.from(orders.get(id));
+	public OrderResponse get(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		return OrderResponse.from(orders.getForBuyer(id, jwt.getSubject()));
 	}
 
 	@GetMapping("/{id}/saga")
 	@PreAuthorize("hasRole('customer')")
-	public SagaResponse saga(@PathVariable UUID id) {
-		return SagaResponse.from(orders.saga(id));
+	public SagaResponse saga(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		return SagaResponse.from(orders.saga(id, jwt.getSubject()));
 	}
 }

@@ -58,7 +58,7 @@ class StockControllerTest {
 	@Test
 	void getMissingSkuReturnsProblemDetail() throws Exception {
 		when(stock.get("NOPE")).thenThrow(new StockNotFoundException("NOPE"));
-		mvc.perform(get(STOCK + "/NOPE").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_seller"))))
+		mvc.perform(get(STOCK + "/NOPE"))
 				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
 				.andExpect(jsonPath("$.status").value(404))
@@ -66,9 +66,12 @@ class StockControllerTest {
 	}
 
 	@Test
-	void getAsCustomerIsForbidden() throws Exception {
-		mvc.perform(get(STOCK + "/MUG-RED").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
-				.andExpect(status().isForbidden());
+	void getWithoutTokenIsAllowed() throws Exception {
+		when(stock.get("MUG-RED")).thenReturn(new StockItem("MUG-RED", 5));
+		mvc.perform(get(STOCK + "/MUG-RED"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.sku").value("MUG-RED"))
+				.andExpect(jsonPath("$.available").value(5));
 	}
 
 	@Test

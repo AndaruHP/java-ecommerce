@@ -36,8 +36,14 @@ class SecurityConfig {
                         "/api/*/cart",
                         "/api/*/cart/**",
                         "/api/*/admin",
-                        "/api/*/admin/**"))
+                        "/api/*/admin/**",
+                        "/api/*/shipping",
+                        "/api/*/shipping/**",
+                        "/api/*/notifications",
+                        "/api/*/notifications/**"))
                 .authorizeExchange(auth -> auth.pathMatchers(HttpMethod.OPTIONS, "/**")
+                        .permitAll()
+                        .pathMatchers(HttpMethod.GET, "/api/*/stock", "/api/*/stock/*")
                         .permitAll()
                         .anyExchange()
                         .authenticated())

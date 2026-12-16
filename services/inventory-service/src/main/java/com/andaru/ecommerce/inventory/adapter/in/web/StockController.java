@@ -28,7 +28,6 @@ public class StockController {
 	}
 
 	@GetMapping("/{sku}")
-	@PreAuthorize("hasAnyRole('seller', 'admin')")
 	public StockResponse get(@PathVariable String sku) {
 		return StockResponse.from(stock.get(sku));
 	}

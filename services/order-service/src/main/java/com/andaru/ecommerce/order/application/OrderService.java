@@ -13,6 +13,7 @@ import com.andaru.ecommerce.order.domain.Order;
 import com.andaru.ecommerce.order.domain.Saga;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -172,9 +173,24 @@ public class OrderService {
 		}
 	}
 
-	public Saga saga(UUID orderId) {
-		get(orderId);
+	public Saga saga(UUID orderId, String buyerId) {
+		getForBuyer(orderId, buyerId);
 		return sagas.findByOrderId(orderId).orElseThrow(() -> new SagaNotFoundException(orderId));
+	}
+
+	public List<Order> listForBuyer(String buyerId) {
+		if (buyerId == null || buyerId.isBlank()) {
+			throw new IllegalArgumentException("buyer is required");
+		}
+		return orders.findByBuyerId(buyerId.trim());
+	}
+
+	public Order getForBuyer(UUID id, String buyerId) {
+		var order = get(id);
+		if (order.buyerId() == null || !order.buyerId().equals(buyerId)) {
+			throw new OrderNotOwnedException(id);
+		}
+		return order;
 	}
 
 	public Order get(UUID id) {

@@ -73,7 +73,9 @@ class GatewayRoutingTest {
                         "reviews",
                         "search",
                         "recommendations",
-                        "admin"),
+                        "admin",
+                        "shipping",
+                        "notifications"),
                 new HashSet<>(ids));
     }
 
@@ -130,6 +132,17 @@ class GatewayRoutingTest {
     @Test
     void actuatorHealthIsPublic() {
         http.get().uri("/actuator/health").exchange().expectStatus().isOk();
+    }
+
+    @Test
+    void storefrontIndexIsPublicHtml() {
+        http.get()
+                .uri("/")
+                .exchange()
+                .expectStatus()
+                .isOk()
+                .expectHeader()
+                .contentTypeCompatibleWith(MediaType.TEXT_HTML);
     }
 
     private static HttpServer startCatalog() {

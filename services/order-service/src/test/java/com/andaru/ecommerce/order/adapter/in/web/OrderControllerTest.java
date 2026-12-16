@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
+import com.andaru.ecommerce.order.application.OrderNotOwnedException;
 import com.andaru.ecommerce.order.application.OrderService;
 import com.andaru.ecommerce.order.application.SagaNotFoundException;
 import com.andaru.ecommerce.order.application.VoucherRejectedException;
@@ -18,6 +19,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -132,7 +134,7 @@ class OrderControllerTest {
 	void sagaReturnsTracking() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
 		var started = Instant.parse("2026-01-01T00:00:00Z");
-		when(orders.saga(id)).thenReturn(Saga.start(id, started, Duration.ofSeconds(10)));
+		when(orders.saga(id, "user")).thenReturn(Saga.start(id, started, Duration.ofSeconds(10)));
 		mvc.perform(get(ORDERS + "/" + id + "/saga").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.orderId").value(id.toString()))
@@ -141,9 +143,30 @@ class OrderControllerTest {
 	}
 
 	@Test
+	void listReturnsTheCallersOrders() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(orders.listForBuyer("user"))
+				.thenReturn(List.of(new Order(id, "MUG-RED", 1, Order.Status.PAID, null, "user")));
+		mvc.perform(get(ORDERS).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$[0].id").value(id.toString()))
+				.andExpect(jsonPath("$[0].buyerId").value("user"));
+	}
+
+	@Test
+	void getSomeoneElsesOrderIsForbidden() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(orders.getForBuyer(id, "user")).thenThrow(new OrderNotOwnedException(id));
+		mvc.perform(get(ORDERS + "/" + id).with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
+				.andExpect(status().isForbidden())
+				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))
+				.andExpect(jsonPath("$.title").value("Order Not Owned"));
+	}
+
+	@Test
 	void sagaMissingReturnsNotFound() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
-		when(orders.saga(id)).thenThrow(new SagaNotFoundException(id));
+		when(orders.saga(id, "user")).thenThrow(new SagaNotFoundException(id));
 		mvc.perform(get(ORDERS + "/" + id + "/saga").with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer"))))
 				.andExpect(status().isNotFound())
 				.andExpect(content().contentTypeCompatibleWith(PROBLEM_JSON))

@@ -312,6 +312,26 @@ class OrderServiceTest {
 		verify(fixture.carts, times(1)).get();
 	}
 
+	@Test
+	void getForBuyerRejectsAnotherCustomersOrder() {
+		var fixture = new Fixture();
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000099");
+		when(fixture.orders.findById(id))
+				.thenReturn(Optional.of(new Order(id, "MUG-RED", 1, Order.Status.PAID, null, "alice")));
+		assertThrows(OrderNotOwnedException.class, () -> fixture.service().getForBuyer(id, "bob"));
+	}
+
+	@Test
+	void listForBuyerUsesTheRepository() {
+		var fixture = new Fixture();
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000099");
+		when(fixture.orders.findByBuyerId("alice"))
+				.thenReturn(List.of(new Order(id, "MUG-RED", 1, Order.Status.PAID, null, "alice")));
+		var listed = fixture.service().listForBuyer("alice");
+		assertEquals(1, listed.size());
+		assertEquals(id, listed.getFirst().id());
+	}
+
 	private static PlatformTransactionManager txManager() {
 		var manager = mock(PlatformTransactionManager.class);
 		when(manager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
