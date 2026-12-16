@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M35 catalog cache**.
+Current milestone: **M36 search-service**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -39,3 +39,4 @@ Current milestone: **M35 catalog cache**.
 - [M33 review-service](docs/learning/33-review-service.md)
 - [M34 payment ledger](docs/learning/34-payment-ledger.md)
 - [M35 catalog cache](docs/learning/35-catalog-cache.md)
+- [M36 search-service](docs/learning/36-search-service.md)

@@ -21,11 +21,13 @@ import org.testcontainers.mongodb.MongoDBContainer;
 @SpringBootTest(
 		properties = {
 			"catalog.cache.redis=false",
+			"catalog.events.kafka=false",
 			"spring.autoconfigure.exclude="
 					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisAutoConfiguration,"
 					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisReactiveAutoConfiguration,"
 					+ "org.springframework.boot.data.redis.autoconfigure.DataRedisRepositoriesAutoConfiguration,"
-					+ "org.springframework.boot.data.redis.autoconfigure.health.DataRedisHealthContributorAutoConfiguration"
+					+ "org.springframework.boot.data.redis.autoconfigure.health.DataRedisHealthContributorAutoConfiguration,"
+					+ "org.springframework.boot.kafka.autoconfigure.KafkaAutoConfiguration"
 		})
 @Testcontainers
 class ProductPersistenceIT {

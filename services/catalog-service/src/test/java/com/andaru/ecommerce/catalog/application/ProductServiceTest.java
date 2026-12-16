@@ -21,7 +21,7 @@ class ProductServiceTest {
 	void getFillsCacheOnMissThenHits() {
 		var repo = new MapProducts();
 		var cache = new MapCache();
-		var service = new ProductService(repo, cache);
+		var service = new ProductService(repo, cache, product -> {});
 		var created = service.create("Mug", List.of(sku("MUG-RED")), "sub-bob");
 
 		assertEquals(0, repo.reads.get());
@@ -37,7 +37,7 @@ class ProductServiceTest {
 	void renameEvictsSoNextGetIsAMiss() {
 		var repo = new MapProducts();
 		var cache = new MapCache();
-		var service = new ProductService(repo, cache);
+		var service = new ProductService(repo, cache, product -> {});
 		var created = service.create("Mug", List.of(sku("MUG-RED")), "sub-bob");
 		service.get(created.id());
 		service.rename(created.id(), "Big mug", "sub-bob", false);
@@ -48,7 +48,7 @@ class ProductServiceTest {
 
 	@Test
 	void renameBySomeoneElseIsForbidden() {
-		var service = new ProductService(new MapProducts(), new MapCache());
+		var service = new ProductService(new MapProducts(), new MapCache(), product -> {});
 		var created = service.create("Mug", List.of(sku("MUG-RED")), "sub-bob");
 		assertThrows(
 				ProductForbiddenException.class,

@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.catalog.application;
 
 import com.andaru.ecommerce.catalog.application.port.ProductCache;
+import com.andaru.ecommerce.catalog.application.port.ProductEvents;
 import com.andaru.ecommerce.catalog.application.port.ProductRepository;
 import com.andaru.ecommerce.catalog.domain.Product;
 import com.andaru.ecommerce.catalog.domain.Sku;
@@ -13,15 +14,18 @@ public class ProductService {
 
 	private final ProductRepository products;
 	private final ProductCache cache;
+	private final ProductEvents events;
 
-	public ProductService(ProductRepository products, ProductCache cache) {
+	public ProductService(ProductRepository products, ProductCache cache, ProductEvents events) {
 		this.products = products;
 		this.cache = cache;
+		this.events = events;
 	}
 
 	public Product create(String name, List<Sku> skus, String sellerId) {
 		var created = products.save(new Product(UUID.randomUUID(), name, skus, sellerId));
 		cache.evict(created);
+		events.changed(created);
 		return created;
 	}
 
@@ -33,6 +37,7 @@ public class ProductService {
 		var renamed = products.save(current.rename(name));
 		cache.evict(current);
 		cache.evict(renamed);
+		events.changed(renamed);
 		return renamed;
 	}
 
