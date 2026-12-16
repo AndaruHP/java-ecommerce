@@ -17,6 +17,7 @@ public final class Saga {
 	public enum Step {
 		RESERVED,
 		PAID,
+		SHIPPED,
 		RELEASED
 	}
 
@@ -49,7 +50,7 @@ public final class Saga {
 	}
 
 	public Saga completed() {
-		return new Saga(orderId, Status.COMPLETED, Step.PAID, version, startedAt, deadlineAt);
+		return new Saga(orderId, Status.COMPLETED, Step.SHIPPED, version, startedAt, deadlineAt);
 	}
 
 	public Saga compensated() {

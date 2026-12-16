@@ -47,7 +47,7 @@ The poller taught dual-write. CDC is the original target: lower lag, no polling 
 - Flyway `V6__outbox_payload_bytea.sql`
 - `OutboxOrderEventPublisher` — encode Avro into `BYTEA`
 - `OutboxPoller` — `outbox.poller.enabled` (tests / fallback)
-- `compose.yaml` — `wal_level=logical`, `connect` 8093, `connect-init`
+- `compose.yaml` — `wal_level=logical`, `quay.io/debezium/connect:3.7.1.Final` on 8093, `connect-init`
 - `deploy/debezium/orders-outbox.json`
 - `deploy/postgres/init.sql` — `REPLICATION` on `orders`
 

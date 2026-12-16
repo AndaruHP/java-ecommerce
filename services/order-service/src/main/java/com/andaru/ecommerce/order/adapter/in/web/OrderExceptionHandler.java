@@ -4,6 +4,7 @@ import com.andaru.ecommerce.order.application.EmptyCartException;
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
 import com.andaru.ecommerce.order.application.PaymentUnavailableException;
+import com.andaru.ecommerce.order.application.ShippingUnavailableException;
 import com.andaru.ecommerce.order.application.SagaNotFoundException;
 import com.andaru.ecommerce.order.application.SingleSkuCheckoutException;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -69,6 +70,13 @@ class OrderExceptionHandler {
 	ProblemDetail paymentDown(PaymentUnavailableException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, exception.getMessage());
 		problem.setTitle("Payment Unavailable");
+		return problem;
+	}
+
+	@ExceptionHandler(ShippingUnavailableException.class)
+	ProblemDetail shippingDown(ShippingUnavailableException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, exception.getMessage());
+		problem.setTitle("Shipping Unavailable");
 		return problem;
 	}
 

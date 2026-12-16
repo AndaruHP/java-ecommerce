@@ -7,12 +7,14 @@ import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
 import com.andaru.ecommerce.order.application.port.SagaRepository;
+import com.andaru.ecommerce.order.application.port.ShippingClient;
 import com.andaru.ecommerce.order.domain.Order;
 import com.andaru.ecommerce.order.domain.Saga;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.UnaryOperator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -28,10 +30,12 @@ public class OrderService {
 	private final IdempotencyStore keys;
 	private final CartClient carts;
 	private final PaymentClient payments;
+	private final ShippingClient shipping;
 	private final SagaRepository sagas;
 	private final Clock clock;
 	private final Duration timeout;
 	private final TransactionTemplate transactions;
+	private final ConcurrentHashMap<UUID, String> mockShippingByOrder = new ConcurrentHashMap<>();
 
 	public OrderService(
 			OrderRepository orders,
@@ -40,6 +44,7 @@ public class OrderService {
 			IdempotencyStore keys,
 			CartClient carts,
 			PaymentClient payments,
+			ShippingClient shipping,
 			SagaRepository sagas,
 			Clock clock,
 			@Value("${saga.timeout}") Duration timeout,
@@ -50,6 +55,7 @@ public class OrderService {
 		this.keys = keys;
 		this.carts = carts;
 		this.payments = payments;
+		this.shipping = shipping;
 		this.sagas = sagas;
 		this.clock = clock;
 		this.timeout = timeout;
@@ -57,14 +63,19 @@ public class OrderService {
 	}
 
 	public Order place(String idempotencyKey) {
-		return place(idempotencyKey, "SUCCESS");
+		return place(idempotencyKey, "SUCCESS", "SUCCESS");
 	}
 
 	public Order place(String idempotencyKey, String mockPayment) {
+		return place(idempotencyKey, mockPayment, "SUCCESS");
+	}
+
+	public Order place(String idempotencyKey, String mockPayment, String mockShipping) {
 		if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 64) {
 			throw new IllegalArgumentException("Idempotency-Key must be 1..64 characters");
 		}
 		var outcome = parseOutcome(mockPayment);
+		var shippingOutcome = parseShipping(mockShipping);
 		var existing = keys.findOrderId(idempotencyKey);
 		if (existing.isPresent()) {
 			return orders.findById(existing.get()).orElseThrow(() -> new OrderNotFoundException(existing.get()));
@@ -86,10 +97,14 @@ public class OrderService {
 			sagas.save(Saga.start(created.id(), clock.instant(), timeout));
 			return created;
 		});
+		mockShippingByOrder.put(saved.id(), shippingOutcome);
 		try {
 			var charged = payments.charge(saved.id(), outcome);
 			applyPayment(saved.id(), charged.status());
 		} catch (RuntimeException exception) {
+			if (exception instanceof ShippingUnavailableException) {
+				throw exception;
+			}
 			applyPayment(saved.id(), "FAILED");
 			throw new PaymentUnavailableException(exception);
 		}
@@ -111,13 +126,11 @@ public class OrderService {
 		}
 		if ("SUCCEEDED".equals(paymentStatus)) {
 			orders.save(order.paid());
-			finishSaga(orderId, Saga::completed);
+			ship(order);
 			return;
 		}
 		if ("FAILED".equals(paymentStatus)) {
-			inventory.release(order.sku(), order.quantity());
-			orders.save(order.failed());
-			finishSaga(orderId, Saga::compensated);
+			compensate(order);
 		}
 	}
 
@@ -134,6 +147,29 @@ public class OrderService {
 
 	public Order get(UUID id) {
 		return orders.findById(id).orElseThrow(() -> new OrderNotFoundException(id));
+	}
+
+	private void ship(Order order) {
+		try {
+			shipping.create(
+					order.id(),
+					order.sku(),
+					order.quantity(),
+					ShippingClient.COURIER,
+					mockShippingByOrder.getOrDefault(order.id(), "SUCCESS"));
+			finishSaga(order.id(), Saga::completed);
+		} catch (ShipmentRejectedException exception) {
+			compensate(order);
+		} catch (RuntimeException exception) {
+			compensate(order);
+			throw new ShippingUnavailableException(exception);
+		}
+	}
+
+	private void compensate(Order order) {
+		inventory.release(order.sku(), order.quantity());
+		orders.save(order.failed());
+		finishSaga(order.id(), Saga::compensated);
 	}
 
 	private void expire(UUID orderId) {
@@ -166,6 +202,17 @@ public class OrderService {
 		return switch (value) {
 			case "SUCCESS", "FAILURE", "DELAY" -> value;
 			default -> throw new IllegalArgumentException("X-Mock-Payment must be SUCCESS, FAILURE, or DELAY");
+		};
+	}
+
+	private static String parseShipping(String mockShipping) {
+		if (mockShipping == null || mockShipping.isBlank()) {
+			return "SUCCESS";
+		}
+		var value = mockShipping.trim().toUpperCase(Locale.ROOT);
+		return switch (value) {
+			case "SUCCESS", "FAILURE" -> value;
+			default -> throw new IllegalArgumentException("X-Mock-Shipping must be SUCCESS or FAILURE");
 		};
 	}
 }

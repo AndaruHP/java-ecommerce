@@ -19,6 +19,7 @@ import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
 import com.andaru.ecommerce.order.application.port.SagaRepository;
+import com.andaru.ecommerce.order.application.port.ShippingClient;
 import com.andaru.ecommerce.order.domain.Order;
 import com.andaru.ecommerce.order.domain.Saga;
 import java.time.Clock;
@@ -52,9 +53,10 @@ class OrderServiceTest {
 		assertEquals(2, placed.quantity());
 		assertEquals(Order.Status.PAID, placed.status());
 		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
-		assertEquals(Saga.Step.PAID, fixture.sagas.byId.get(placed.id()).lastStep());
+		assertEquals(Saga.Step.SHIPPED, fixture.sagas.byId.get(placed.id()).lastStep());
 		verify(fixture.inventory).reserve("MUG-RED", 2);
 		verify(fixture.payments).charge(placed.id(), "SUCCESS");
+		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "SUCCESS");
 		verify(fixture.inventory, never()).release(any(), anyInt());
 		verify(fixture.events).orderPlaced(any(Order.class));
 		verify(fixture.keys).remember("k1", placed.id());
@@ -72,6 +74,25 @@ class OrderServiceTest {
 		assertEquals(Order.Status.FAILED, placed.status());
 		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.get(placed.id()).status());
 		verify(fixture.inventory).reserve("MUG-RED", 2);
+		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.shipping, never()).create(any(), any(), anyInt(), any(), any());
+		verify(fixture.carts, never()).clear();
+	}
+
+	@Test
+	void rejectedShipmentReleasesStockAfterPayment() {
+		var fixture = new Fixture();
+		when(fixture.payments.charge(any(), eq("SUCCESS")))
+				.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED"));
+		when(fixture.shipping.create(any(), any(), anyInt(), any(), any()))
+				.thenThrow(new ShipmentRejectedException(UUID.randomUUID()));
+
+		Order placed = fixture.service().place("k1", "SUCCESS", "FAILURE");
+
+		assertEquals(Order.Status.FAILED, placed.status());
+		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.get(placed.id()).status());
+		verify(fixture.payments).charge(placed.id(), "SUCCESS");
+		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "FAILURE");
 		verify(fixture.inventory).release("MUG-RED", 2);
 		verify(fixture.carts, never()).clear();
 	}
@@ -93,7 +114,10 @@ class OrderServiceTest {
 		service.applyPayment(placed.id(), "SUCCEEDED");
 		assertEquals(Order.Status.PAID, fixture.stored.get().status());
 		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
+		assertEquals(Saga.Step.SHIPPED, fixture.sagas.byId.get(placed.id()).lastStep());
+		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "SUCCESS");
 		service.applyPayment(placed.id(), "SUCCEEDED");
+		verify(fixture.shipping, times(1)).create(any(), any(), anyInt(), any(), any());
 		verify(fixture.inventory, never()).release(any(), anyInt());
 	}
 
@@ -139,6 +163,7 @@ class OrderServiceTest {
 
 		assertThrows(PaymentUnavailableException.class, () -> fixture.service().place("k1"));
 		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.shipping, never()).create(any(), any(), anyInt(), any(), any());
 		assertEquals(Order.Status.FAILED, fixture.stored.get().status());
 		assertEquals(Saga.Status.COMPENSATED, fixture.sagas.byId.values().iterator().next().status());
 	}
@@ -155,6 +180,7 @@ class OrderServiceTest {
 		verify(fixture.events, never()).orderPlaced(any());
 		verify(fixture.keys, never()).remember(any(), any());
 		verify(fixture.payments, never()).charge(any(), any());
+		verify(fixture.shipping, never()).create(any(), any(), anyInt(), any(), any());
 		verify(fixture.carts, never()).clear();
 		assertEquals(0, fixture.sagas.byId.size());
 	}
@@ -172,6 +198,7 @@ class OrderServiceTest {
 				keys,
 				carts,
 				mock(PaymentClient.class),
+				mock(ShippingClient.class),
 				new FakeSagas(),
 				Clock.fixed(T0, ZoneOffset.UTC),
 				TIMEOUT,
@@ -219,6 +246,7 @@ class OrderServiceTest {
 		final IdempotencyStore keys = mock(IdempotencyStore.class);
 		final CartClient carts = mock(CartClient.class);
 		final PaymentClient payments = mock(PaymentClient.class);
+		final ShippingClient shipping = mock(ShippingClient.class);
 		final FakeSagas sagas = new FakeSagas();
 		final MutableClock clock = new MutableClock(T0);
 		final AtomicReference<Order> stored = new AtomicReference<>();
@@ -231,11 +259,13 @@ class OrderServiceTest {
 				return stored.get();
 			});
 			when(orders.findById(any())).thenAnswer(invocation -> Optional.ofNullable(stored.get()));
+			when(shipping.create(any(), any(), anyInt(), any(), any()))
+					.thenReturn(new ShippingClient.Result(UUID.randomUUID(), UUID.randomUUID(), "JNE", "CREATED"));
 		}
 
 		OrderService service() {
 			return new OrderService(
-					orders, inventory, events, keys, carts, payments, sagas, clock, TIMEOUT, txManager());
+					orders, inventory, events, keys, carts, payments, shipping, sagas, clock, TIMEOUT, txManager());
 		}
 	}
 

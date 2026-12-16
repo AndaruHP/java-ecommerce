@@ -4,12 +4,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.when;
 
 import com.andaru.ecommerce.order.application.OrderService;
 import com.andaru.ecommerce.order.application.port.CartClient;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
+import com.andaru.ecommerce.order.application.port.ShippingClient;
 import io.micrometer.tracing.Tracer;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -77,6 +79,9 @@ class OrderPlacedPublisherIT {
 	PaymentClient payments;
 
 	@MockitoBean
+	ShippingClient shipping;
+
+	@MockitoBean
 	JwtDecoder jwtDecoder;
 
 	@Test
@@ -86,6 +91,8 @@ class OrderPlacedPublisherIT {
 			when(carts.get()).thenReturn(new CartClient.Snapshot(List.of(new CartClient.Snapshot.Item("MUG-RED", 2))));
 			when(payments.charge(any(), any()))
 					.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED"));
+			when(shipping.create(any(), any(), anyInt(), any(), any()))
+					.thenReturn(new ShippingClient.Result(UUID.randomUUID(), UUID.randomUUID(), "JNE", "CREATED"));
 			var placed = orders.place("it-1");
 			assertEquals(1, unpublished());
 			var storedPayload = jdbc.queryForObject("select payload from outbox", byte[].class);

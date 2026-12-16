@@ -94,7 +94,7 @@ services:
         condition: service_healthy
 
   connect:
-    image: quay.io/debezium/connect:3.2.7.Final
+    image: quay.io/debezium/connect:3.7.1.Final
     ports:
       - "8093:8083"
     environment:

@@ -95,6 +95,9 @@ payment:
   base-url: http://localhost:8087
   webhook-secret: local-payment-secret
 
+shipping:
+  base-url: http://localhost:8088
+
 schema:
   registry:
     url: http://localhost:8091
