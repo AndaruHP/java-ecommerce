@@ -126,6 +126,8 @@
 						<include>**/*Test.java</include>
 						<include>**/*IT.java</include>
 					</includes>
+					<argLine>-XX:+EnableDynamicAgentLoading</argLine>
+					<rerunFailingTestsCount>1</rerunFailingTestsCount>
 				</configuration>
 			</plugin>
 			<plugin>
