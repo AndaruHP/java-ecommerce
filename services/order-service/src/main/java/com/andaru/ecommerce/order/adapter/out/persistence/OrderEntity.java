@@ -26,6 +26,9 @@ class OrderEntity {
 	@Column(name = "voucher_code", length = 64)
 	private String voucherCode;
 
+	@Column(name = "buyer_id", length = 64)
+	private String buyerId;
+
 	protected OrderEntity() {}
 
 	static OrderEntity from(Order order) {
@@ -35,10 +38,11 @@ class OrderEntity {
 		entity.quantity = order.quantity();
 		entity.status = order.status().name();
 		entity.voucherCode = order.voucherCode();
+		entity.buyerId = order.buyerId();
 		return entity;
 	}
 
 	Order toDomain() {
-		return new Order(id, sku, quantity, Order.Status.valueOf(status), voucherCode);
+		return new Order(id, sku, quantity, Order.Status.valueOf(status), voucherCode, buyerId);
 	}
 }

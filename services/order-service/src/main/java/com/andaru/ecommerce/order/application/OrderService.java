@@ -67,20 +67,28 @@ public class OrderService {
 	}
 
 	public Order place(String idempotencyKey) {
-		return place(idempotencyKey, "SUCCESS", "SUCCESS", null);
+		return place(idempotencyKey, "SUCCESS", "SUCCESS", null, "test-buyer");
 	}
 
 	public Order place(String idempotencyKey, String mockPayment) {
-		return place(idempotencyKey, mockPayment, "SUCCESS", null);
+		return place(idempotencyKey, mockPayment, "SUCCESS", null, "test-buyer");
 	}
 
 	public Order place(String idempotencyKey, String mockPayment, String mockShipping) {
-		return place(idempotencyKey, mockPayment, mockShipping, null);
+		return place(idempotencyKey, mockPayment, mockShipping, null, "test-buyer");
 	}
 
 	public Order place(String idempotencyKey, String mockPayment, String mockShipping, String voucherCode) {
+		return place(idempotencyKey, mockPayment, mockShipping, voucherCode, "test-buyer");
+	}
+
+	public Order place(
+			String idempotencyKey, String mockPayment, String mockShipping, String voucherCode, String buyerId) {
 		if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 64) {
 			throw new IllegalArgumentException("Idempotency-Key must be 1..64 characters");
+		}
+		if (buyerId == null || buyerId.isBlank()) {
+			throw new IllegalArgumentException("buyer is required");
 		}
 		var outcome = parseOutcome(mockPayment);
 		var shippingOutcome = parseShipping(mockShipping);
@@ -96,7 +104,8 @@ public class OrderService {
 			throw new SingleSkuCheckoutException(cart.items().size());
 		}
 		var line = cart.items().getFirst();
-		var order = new Order(UUID.randomUUID(), line.sku(), line.quantity(), Order.Status.PENDING_PAYMENT, voucherCode);
+		var order = new Order(
+				UUID.randomUUID(), line.sku(), line.quantity(), Order.Status.PENDING_PAYMENT, voucherCode, buyerId.trim());
 		inventory.reserve(order.sku(), order.quantity());
 		if (order.hasVoucher()) {
 			try {

@@ -5,6 +5,8 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,8 +30,9 @@ public class OrderController {
 			@RequestHeader("Idempotency-Key") String idempotencyKey,
 			@RequestHeader(value = "X-Mock-Payment", defaultValue = "SUCCESS") String mockPayment,
 			@RequestHeader(value = "X-Mock-Shipping", defaultValue = "SUCCESS") String mockShipping,
-			@RequestHeader(value = "X-Voucher", required = false) String voucher) {
-		var created = orders.place(idempotencyKey, mockPayment, mockShipping, voucher);
+			@RequestHeader(value = "X-Voucher", required = false) String voucher,
+			@AuthenticationPrincipal Jwt jwt) {
+		var created = orders.place(idempotencyKey, mockPayment, mockShipping, voucher, jwt.getSubject());
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 

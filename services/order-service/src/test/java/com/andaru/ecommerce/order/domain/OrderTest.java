@@ -27,6 +27,13 @@ class OrderTest {
 	}
 
 	@Test
+	void storesBuyer() {
+		var order = new Order(UUID.randomUUID(), "MUG-RED", 1, Order.Status.PENDING_PAYMENT, null, " buyer-1 ");
+		assertEquals("buyer-1", order.buyerId());
+		assertEquals("buyer-1", order.paid().buyerId());
+	}
+
+	@Test
 	void rejectsBlankSku() {
 		assertThrows(IllegalArgumentException.class, () -> new Order(UUID.randomUUID(), "  ", 1));
 	}

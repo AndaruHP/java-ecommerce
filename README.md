@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M32 notification-service**.
+Current milestone: **M33 review-service**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -36,3 +36,4 @@ Current milestone: **M32 notification-service**.
 - [M30 shipping-service](docs/learning/30-shipping-service.md)
 - [M31 promotion-service](docs/learning/31-promotion-service.md)
 - [M32 notification-service](docs/learning/32-notification-service.md)
+- [M33 review-service](docs/learning/33-review-service.md)

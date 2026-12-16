@@ -25,6 +25,7 @@
 		<module>services/shipping-service</module>
 		<module>services/promotion-service</module>
 		<module>services/notification-service</module>
+		<module>services/review-service</module>
 	</modules>
 	<properties>
 		<java.version>25</java.version>

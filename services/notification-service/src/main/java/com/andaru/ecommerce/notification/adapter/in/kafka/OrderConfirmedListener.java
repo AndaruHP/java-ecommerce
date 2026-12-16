@@ -25,5 +25,5 @@ class OrderConfirmedListener {
 		notifications.confirm(message.orderId(), message.sku(), message.quantity());
 	}
 
-	record Confirmed(UUID orderId, String sku, int quantity, String voucherCode) {}
+	record Confirmed(UUID orderId, String sku, int quantity, String voucherCode, String buyerId) {}
 }

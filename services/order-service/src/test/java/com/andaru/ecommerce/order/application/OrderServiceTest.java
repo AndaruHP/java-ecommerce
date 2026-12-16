@@ -52,6 +52,7 @@ class OrderServiceTest {
 
 		assertEquals("MUG-RED", placed.sku());
 		assertEquals(2, placed.quantity());
+		assertEquals("test-buyer", placed.buyerId());
 		assertEquals(Order.Status.PAID, placed.status());
 		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
 		assertEquals(Saga.Step.SHIPPED, fixture.sagas.byId.get(placed.id()).lastStep());
