@@ -35,7 +35,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @Testcontainers
-@TestPropertySource(properties = {"inventory.oauth2=false", "spring.task.scheduling.enabled=false", "outbox.poll-delay-ms=3600000"})
+@TestPropertySource(properties = {
+		"inventory.oauth2=false",
+		"spring.task.scheduling.enabled=false",
+		"outbox.poll-delay-ms=3600000",
+		"schema.registry.url=memory"
+})
 class OrderPlacedPublisherIT {
 
 	@Container
@@ -57,6 +62,9 @@ class OrderPlacedPublisherIT {
 
 	@Autowired
 	Tracer tracer;
+
+	@Autowired
+	OrderPlacedAvro avro;
 
 	@MockitoBean
 	InventoryClient inventory;
@@ -95,8 +103,9 @@ class OrderPlacedPublisherIT {
 				assertTrue(records.count() >= 1);
 				var record = records.iterator().next();
 				assertEquals(placed.id().toString(), record.key());
-				assertTrue(record.value().contains(placed.id().toString()));
-				assertTrue(record.value().contains("MUG-RED"));
+				var decoded = avro.decode(record.value());
+				assertEquals(placed.id(), decoded.orderId());
+				assertEquals("MUG-RED", decoded.sku());
 				var header = record.headers().lastHeader("traceparent");
 				assertNotNull(header);
 				assertTrue(new String(header.value(), StandardCharsets.UTF_8).contains(traceId));
@@ -110,7 +119,7 @@ class OrderPlacedPublisherIT {
 		return jdbc.queryForObject("select count(*) from outbox where published_at is null", Integer.class);
 	}
 
-	private KafkaConsumer<String, String> consumer() {
+	private KafkaConsumer<String, byte[]> consumer() {
 		return new KafkaConsumer<>(Map.of(
 				ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG,
 				kafka.getBootstrapServers(),
@@ -121,11 +130,11 @@ class OrderPlacedPublisherIT {
 				ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG,
 				StringDeserializer.class,
 				ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG,
-				StringDeserializer.class));
+				org.apache.kafka.common.serialization.ByteArrayDeserializer.class));
 	}
 
-	private static ConsumerRecords<String, String> poll(KafkaConsumer<String, String> consumer, Duration wait) {
-		ConsumerRecords<String, String> records = ConsumerRecords.empty();
+	private static ConsumerRecords<String, byte[]> poll(KafkaConsumer<String, byte[]> consumer, Duration wait) {
+		ConsumerRecords<String, byte[]> records = ConsumerRecords.empty();
 		var deadline = System.nanoTime() + wait.toNanos();
 		while (System.nanoTime() < deadline) {
 			records = consumer.poll(Duration.ofMillis(500));

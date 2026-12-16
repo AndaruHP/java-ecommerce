@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M27 saga tracking**.
+Current milestone: **M28 Avro and Schema Registry**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -31,3 +31,4 @@ Current milestone: **M27 saga tracking**.
 - [M25 cart-service](docs/learning/25-cart-service.md)
 - [M26 saga orchestration](docs/learning/26-saga-orchestration.md)
 - [M27 saga tracking](docs/learning/27-saga-tracking.md)
+- [M28 Avro and Schema Registry](docs/learning/28-avro-schema-registry.md)

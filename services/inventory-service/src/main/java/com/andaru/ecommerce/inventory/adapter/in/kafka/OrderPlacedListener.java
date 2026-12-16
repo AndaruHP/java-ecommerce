@@ -11,13 +11,16 @@ class OrderPlacedListener {
 	static final String DLT = TOPIC + KafkaRetryConfig.DLT_SUFFIX;
 
 	private final OrderPlacedHandler handler;
+	private final OrderPlacedAvro avro;
 
-	OrderPlacedListener(OrderPlacedHandler handler) {
+	OrderPlacedListener(OrderPlacedHandler handler, OrderPlacedAvro avro) {
 		this.handler = handler;
+		this.avro = avro;
 	}
 
 	@KafkaListener(topics = TOPIC)
-	void onMessage(OrderPlacedMessage message) {
+	void onMessage(byte[] value) {
+		var message = avro.decode(value);
 		if ("POISON".equals(message.sku())) {
 			throw new IllegalArgumentException("poison sku");
 		}

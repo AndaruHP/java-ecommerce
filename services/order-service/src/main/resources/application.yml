@@ -23,7 +23,7 @@ spring:
     producer:
       acks: all
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.ByteArraySerializer
       properties:
         "[enable.idempotence]": true
   security:
@@ -94,6 +94,10 @@ cart:
 payment:
   base-url: http://localhost:8087
   webhook-secret: local-payment-secret
+
+schema:
+  registry:
+    url: http://localhost:8091
 
 outbox:
   poll-delay-ms: 500

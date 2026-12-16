@@ -18,7 +18,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 @SpringBootTest
 @Testcontainers
-@TestPropertySource(properties = {"inventory.oauth2=false", "spring.task.scheduling.enabled=false"})
+@TestPropertySource(properties = {"inventory.oauth2=false", "spring.task.scheduling.enabled=false", "schema.registry.url=memory"})
 class InventoryResilienceConfigTest {
 
 	@Container

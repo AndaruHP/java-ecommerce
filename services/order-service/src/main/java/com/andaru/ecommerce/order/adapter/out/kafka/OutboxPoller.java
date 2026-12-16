@@ -14,13 +14,20 @@ import org.springframework.transaction.annotation.Transactional;
 class OutboxPoller {
 
 	private final Outbox outbox;
-	private final KafkaTemplate<String, String> kafka;
+	private final KafkaTemplate<String, byte[]> kafka;
+	private final OrderPlacedAvro avro;
 	private final Tracer tracer;
 	private final Propagator propagator;
 
-	OutboxPoller(Outbox outbox, KafkaTemplate<String, String> kafka, Tracer tracer, Propagator propagator) {
+	OutboxPoller(
+			Outbox outbox,
+			KafkaTemplate<String, byte[]> kafka,
+			OrderPlacedAvro avro,
+			Tracer tracer,
+			Propagator propagator) {
 		this.outbox = outbox;
 		this.kafka = kafka;
+		this.avro = avro;
 		this.tracer = tracer;
 		this.propagator = propagator;
 	}
@@ -44,12 +51,13 @@ class OutboxPoller {
 	}
 
 	private void publish(Outbox.Message row, Span span) throws Exception {
+		var payload = avro.encode(OrderPlacedMessage.parseJson(row.payload()));
 		if (span == null) {
-			kafka.send(row.topic(), row.key(), row.payload()).get(5, TimeUnit.SECONDS);
+			kafka.send(row.topic(), row.key(), payload).get(5, TimeUnit.SECONDS);
 			return;
 		}
 		try (var ignored = tracer.withSpan(span)) {
-			kafka.send(row.topic(), row.key(), row.payload()).get(5, TimeUnit.SECONDS);
+			kafka.send(row.topic(), row.key(), payload).get(5, TimeUnit.SECONDS);
 		}
 	}
 }

@@ -1,0 +1,10 @@
+{
+  "type": "record",
+  "name": "OrderPlaced",
+  "namespace": "com.andaru.ecommerce.events",
+  "fields": [
+    {"name": "orderId", "type": "string"},
+    {"name": "sku", "type": "string"},
+    {"name": "quantity", "type": "int"}
+  ]
+}

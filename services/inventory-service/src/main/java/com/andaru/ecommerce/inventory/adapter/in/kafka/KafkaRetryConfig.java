@@ -15,7 +15,7 @@ class KafkaRetryConfig {
 	static final String DLT_SUFFIX = ".dlt";
 
 	@Bean
-	CommonErrorHandler orderPlacedErrorHandler(KafkaTemplate<String, OrderPlacedMessage> kafka) {
+	CommonErrorHandler orderPlacedErrorHandler(KafkaTemplate<String, byte[]> kafka) {
 		var recoverer = new DeadLetterPublishingRecoverer(
 				kafka, (record, exception) -> new TopicPartition(record.topic() + DLT_SUFFIX, -1));
 		return new DefaultErrorHandler(recoverer, new FixedBackOff(100L, 2L));
