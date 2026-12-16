@@ -29,6 +29,7 @@
 		<module>services/search-service</module>
 		<module>services/recommendation-service</module>
 		<module>services/admin-service</module>
+		<module>e2e</module>
 	</modules>
 	<properties>
 		<java.version>25</java.version>
