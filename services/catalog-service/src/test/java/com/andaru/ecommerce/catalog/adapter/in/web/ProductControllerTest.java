@@ -6,6 +6,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -126,5 +127,19 @@ class ProductControllerTest {
 				.andExpect(jsonPath("$.page").value(0))
 				.andExpect(jsonPath("$.size").value(20))
 				.andExpect(jsonPath("$.totalElements").value(0));
+	}
+
+	@Test
+	void sellerRenamesOwnProduct() throws Exception {
+		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
+		when(products.rename(id, "Big mug", "sub-bob", false))
+				.thenReturn(new Product(id, "Big mug", List.of(new Sku("MUG-RED", Money.of("25000.00", "IDR"))), "sub-bob"));
+		mvc.perform(put(PRODUCTS + "/{id}", id)
+						.with(jwt().jwt(token -> token.subject("sub-bob"))
+								.authorities(new SimpleGrantedAuthority("ROLE_seller")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content("{\"name\":\"Big mug\"}"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.name").value("Big mug"));
 	}
 }

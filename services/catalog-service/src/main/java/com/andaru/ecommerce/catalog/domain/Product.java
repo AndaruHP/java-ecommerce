@@ -49,4 +49,8 @@ public final class Product {
 	public List<Sku> skus() {
 		return skus;
 	}
+
+	public Product rename(String name) {
+		return new Product(id, name, skus, sellerId);
+	}
 }

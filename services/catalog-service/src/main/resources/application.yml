@@ -1,3 +1,8 @@
+catalog:
+  cache:
+    redis: true
+    ttl: 5m
+
 server:
   port: 8083
 
@@ -14,6 +19,10 @@ spring:
     uri: mongodb://localhost:27017/catalog
     representation:
       uuid: standard
+  data:
+    redis:
+      host: localhost
+      port: 6379
   security:
     oauth2:
       resourceserver:

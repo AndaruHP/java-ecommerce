@@ -1,5 +1,6 @@
 package com.andaru.ecommerce.catalog.adapter.in.web;
 
+import com.andaru.ecommerce.catalog.application.ProductForbiddenException;
 import com.andaru.ecommerce.catalog.application.ProductNotFoundException;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +15,13 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 @Order(Ordered.HIGHEST_PRECEDENCE)
 class CatalogExceptionHandler {
+
+	@ExceptionHandler(ProductForbiddenException.class)
+	ProblemDetail forbidden(ProductForbiddenException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, exception.getMessage());
+		problem.setTitle("Product Forbidden");
+		return problem;
+	}
 
 	@ExceptionHandler(ProductNotFoundException.class)
 	ProblemDetail notFound(ProductNotFoundException exception) {

@@ -32,6 +32,8 @@ record SkuRequest(@NotBlank String code, @NotNull @Valid MoneyDto price) {
 	}
 }
 
+record RenameProductRequest(@NotBlank String name) {}
+
 record CreateProductRequest(@NotBlank String name, @NotEmpty List<@Valid SkuRequest> skus) {
 
 	List<Sku> toSkus() {

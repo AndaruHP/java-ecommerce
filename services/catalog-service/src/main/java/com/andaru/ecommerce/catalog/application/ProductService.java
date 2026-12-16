@@ -1,5 +1,6 @@
 package com.andaru.ecommerce.catalog.application;
 
+import com.andaru.ecommerce.catalog.application.port.ProductCache;
 import com.andaru.ecommerce.catalog.application.port.ProductRepository;
 import com.andaru.ecommerce.catalog.domain.Product;
 import com.andaru.ecommerce.catalog.domain.Sku;
@@ -10,33 +11,48 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProductService {
 
-	private static final int MAX_PAGE_SIZE = 100;
-
 	private final ProductRepository products;
+	private final ProductCache cache;
 
-	public ProductService(ProductRepository products) {
+	public ProductService(ProductRepository products, ProductCache cache) {
 		this.products = products;
+		this.cache = cache;
 	}
 
 	public Product create(String name, List<Sku> skus, String sellerId) {
-		return products.save(new Product(UUID.randomUUID(), name, skus, sellerId));
+		var created = products.save(new Product(UUID.randomUUID(), name, skus, sellerId));
+		cache.evict(created);
+		return created;
+	}
+
+	public Product rename(UUID id, String name, String actorId, boolean admin) {
+		var current = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+		if (!admin && !current.sellerId().equals(actorId)) {
+			throw new ProductForbiddenException(id);
+		}
+		var renamed = products.save(current.rename(name));
+		cache.evict(current);
+		cache.evict(renamed);
+		return renamed;
 	}
 
 	public Product get(UUID id) {
-		return products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+		return cache.findById(id).orElseGet(() -> {
+			var found = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+			cache.put(found);
+			return found;
+		});
 	}
 
 	public Product getBySku(String sku) {
-		return products.findBySku(sku).orElseThrow(() -> new ProductNotFoundException(sku));
+		return cache.findBySku(sku).orElseGet(() -> {
+			var found = products.findBySku(sku).orElseThrow(() -> new ProductNotFoundException(sku));
+			cache.put(found);
+			return found;
+		});
 	}
 
 	public PagedProducts list(int page, int size) {
-		if (page < 0) {
-			throw new IllegalArgumentException("page must be >= 0");
-		}
-		if (size < 1 || size > MAX_PAGE_SIZE) {
-			throw new IllegalArgumentException("size must be between 1 and " + MAX_PAGE_SIZE);
-		}
 		return products.findPage(page, size);
 	}
 }

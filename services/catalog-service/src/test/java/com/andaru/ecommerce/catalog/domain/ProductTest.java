@@ -55,4 +55,15 @@ class ProductTest {
 	void rejectsNegativePrice() {
 		assertThrows(IllegalArgumentException.class, () -> sku("MUG-RED", "-1.00"));
 	}
+
+	@Test
+	void renameKeepsIdSellerAndSkus() {
+		var id = UUID.randomUUID();
+		var original = new Product(id, "Mug", List.of(sku("MUG-RED", "25000.00")), "sub-bob");
+		var renamed = original.rename("Big mug");
+		assertEquals(id, renamed.id());
+		assertEquals("Big mug", renamed.name());
+		assertEquals("sub-bob", renamed.sellerId());
+		assertEquals("MUG-RED", renamed.skus().getFirst().code());
+	}
 }

@@ -6,11 +6,13 @@ import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -32,6 +34,18 @@ public class ProductController {
 			@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateProductRequest request) {
 		var created = products.create(request.name(), request.toSkus(), jwt.getSubject());
 		return ResponseEntity.status(HttpStatus.CREATED).body(ProductResponse.from(created));
+	}
+
+	@PutMapping("/{id}")
+	@PreAuthorize("hasAnyRole('seller', 'admin')")
+	public ProductResponse rename(
+			@AuthenticationPrincipal Jwt jwt,
+			Authentication authentication,
+			@PathVariable UUID id,
+			@Valid @RequestBody RenameProductRequest request) {
+		boolean admin = authentication.getAuthorities().stream()
+				.anyMatch(authority -> "ROLE_admin".equals(authority.getAuthority()));
+		return ProductResponse.from(products.rename(id, request.name(), jwt.getSubject(), admin));
 	}
 
 	@GetMapping

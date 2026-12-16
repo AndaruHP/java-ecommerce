@@ -2,7 +2,7 @@
 
 A multi-vendor marketplace built one milestone at a time.
 
-Current milestone: **M34 payment ledger**.
+Current milestone: **M35 catalog cache**.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -38,3 +38,4 @@ Current milestone: **M34 payment ledger**.
 - [M32 notification-service](docs/learning/32-notification-service.md)
 - [M33 review-service](docs/learning/33-review-service.md)
 - [M34 payment ledger](docs/learning/34-payment-ledger.md)
+- [M35 catalog cache](docs/learning/35-catalog-cache.md)
