@@ -5,6 +5,7 @@ import com.andaru.ecommerce.promotion.domain.Reservation;
 import com.andaru.ecommerce.promotion.domain.Voucher;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PromotionService {
@@ -15,6 +16,7 @@ public class PromotionService {
 		this.vouchers = vouchers;
 	}
 
+	@Transactional
 	public Reservation reserve(UUID orderId, String code) {
 		var existing = vouchers.findReservation(orderId);
 		if (existing.isPresent()) {
@@ -34,6 +36,7 @@ public class PromotionService {
 		}
 	}
 
+	@Transactional
 	public void release(UUID orderId) {
 		var reservation = vouchers.findReservation(orderId);
 		if (reservation.isEmpty()) {

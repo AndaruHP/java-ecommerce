@@ -7,6 +7,18 @@ spring:
     apiversion:
       use:
         path-segment: 1
+  datasource:
+    url: jdbc:postgresql://localhost:5432/payments
+    username: payments
+    password: payments
+    hikari:
+      pool-name: payments
+      maximum-pool-size: 10
+      minimum-idle: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   security:
     oauth2:
       resourceserver:

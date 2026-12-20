@@ -7,6 +7,18 @@ spring:
     apiversion:
       use:
         path-segment: 1
+  datasource:
+    url: jdbc:postgresql://localhost:5432/reviews
+    username: reviews
+    password: reviews
+    hikari:
+      pool-name: reviews
+      maximum-pool-size: 10
+      minimum-idle: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   mongodb:
     uri: mongodb://localhost:27017/reviews
     representation:

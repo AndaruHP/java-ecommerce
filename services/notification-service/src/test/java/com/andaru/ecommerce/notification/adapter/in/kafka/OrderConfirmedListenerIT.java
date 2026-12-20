@@ -22,6 +22,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.kafka.KafkaContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest
@@ -32,6 +33,10 @@ class OrderConfirmedListenerIT {
 	@Container
 	@ServiceConnection
 	static KafkaContainer kafka = new KafkaContainer("apache/kafka:4.1.0");
+
+	@Container
+	@ServiceConnection
+	static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17-alpine");
 
 	@Autowired
 	KafkaTemplate<String, byte[]> kafkaTemplate;
