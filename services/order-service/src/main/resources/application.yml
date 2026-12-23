@@ -105,6 +105,9 @@ payment:
 shipping:
   base-url: http://localhost:8088
 
+notification:
+  base-url: http://localhost:8090
+
 promotion:
   base-url: http://localhost:8089
 

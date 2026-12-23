@@ -3,6 +3,7 @@ package com.andaru.ecommerce.payment.application;
 import com.andaru.ecommerce.payment.application.port.Later;
 import com.andaru.ecommerce.payment.application.port.OrderWebhook;
 import com.andaru.ecommerce.payment.application.port.PaymentRepository;
+import com.andaru.ecommerce.payment.domain.Money;
 import com.andaru.ecommerce.payment.domain.Payment;
 import java.util.List;
 import java.util.UUID;
@@ -21,8 +22,9 @@ public class PaymentService {
 		this.later = later;
 	}
 
-	public Payment charge(UUID orderId, Payment.Outcome outcome) {
-		var payment = payments.save(new Payment(UUID.randomUUID(), orderId, outcome, Payment.Status.PENDING));
+	public Payment charge(UUID orderId, Payment.Outcome outcome, Money gross) {
+		var payment = payments.save(new Payment(UUID.randomUUID(), orderId, outcome, Payment.Status.PENDING)
+				.withLedger(gross, null, null));
 		switch (outcome) {
 			case SUCCESS -> complete(payment, Payment.Status.SUCCEEDED);
 			case FAILURE -> complete(payment, Payment.Status.FAILED);
@@ -54,9 +56,10 @@ public class PaymentService {
 
 	private void complete(Payment payment, Payment.Status status) {
 		var next = payment.status() == Payment.Status.PENDING ? payment.withStatus(status) : payment;
-		if (status == Payment.Status.SUCCEEDED && next.gross() == null) {
-			var commission = Payment.FAKE_GROSS.percent(Payment.COMMISSION_PERCENT);
-			next = next.withLedger(Payment.FAKE_GROSS, commission, Payment.FAKE_GROSS.minus(commission));
+		if (status == Payment.Status.SUCCEEDED && next.commission() == null) {
+			var gross = next.gross() == null ? Payment.FAKE_GROSS : next.gross();
+			var commission = gross.percent(Payment.COMMISSION_PERCENT);
+			next = next.withLedger(gross, commission, gross.minus(commission));
 		}
 		payments.save(next);
 		webhooks.notify(next);

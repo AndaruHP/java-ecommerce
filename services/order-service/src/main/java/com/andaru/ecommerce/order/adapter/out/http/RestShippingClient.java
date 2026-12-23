@@ -41,6 +41,26 @@ class RestShippingClient implements ShippingClient {
 		}
 	}
 
+	@Override
+	public java.util.Optional<Result> findByOrderId(UUID orderId) {
+		try {
+			var body = restClient
+					.get()
+					.uri("/api/1.0/shipping/shipments/by-order/{orderId}", orderId)
+					.retrieve()
+					.body(CreateResponse.class);
+			if (body == null) {
+				return java.util.Optional.empty();
+			}
+			return java.util.Optional.of(new Result(body.id(), body.orderId(), body.courier(), body.status()));
+		} catch (RestClientResponseException exception) {
+			if (exception.getStatusCode() == HttpStatus.NOT_FOUND) {
+				return java.util.Optional.empty();
+			}
+			throw exception;
+		}
+	}
+
 	private record CreateBody(UUID orderId, String sku, int quantity, String courier, String outcome) {}
 
 	private record CreateResponse(UUID id, UUID orderId, String sku, int quantity, String courier, String status) {}

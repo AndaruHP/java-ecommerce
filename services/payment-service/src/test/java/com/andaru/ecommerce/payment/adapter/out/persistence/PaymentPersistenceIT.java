@@ -35,7 +35,7 @@ class PaymentPersistenceIT {
 
 	@Test
 	void successfulChargeSurvivesAsASucceededRow() {
-		var charged = payments.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS);
+		var charged = payments.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS, com.andaru.ecommerce.payment.domain.Money.of("100000.00", "IDR"));
 		var loaded = payments.get(charged.id());
 		assertEquals(Payment.Status.SUCCEEDED, loaded.status());
 		assertEquals("100000.00", loaded.gross().amount().toPlainString());

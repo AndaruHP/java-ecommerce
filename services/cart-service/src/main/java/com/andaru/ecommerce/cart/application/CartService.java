@@ -22,7 +22,7 @@ public class CartService {
 
 	public Cart add(String ownerId, String sku, int quantity) {
 		var product = catalog.findBySku(sku);
-		var updated = carts.find(ownerId).add(sku, quantity, product.sellerId());
+		var updated = carts.find(ownerId).add(sku, quantity, product.sellerId(), product.unitAmount(), product.currency());
 		carts.save(updated);
 		return updated;
 	}

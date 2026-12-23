@@ -26,7 +26,7 @@ class PaymentServiceTest {
 		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
 		var orderId = UUID.randomUUID();
 
-		var payment = service.charge(orderId, Payment.Outcome.SUCCESS);
+		var payment = service.charge(orderId, Payment.Outcome.SUCCESS, Money.of("100000.00", "IDR"));
 
 		assertEquals(Payment.Status.SUCCEEDED, payment.status());
 		assertEquals(Payment.FAKE_GROSS, payment.gross());
@@ -39,7 +39,7 @@ class PaymentServiceTest {
 	void failureNotifiesFailed() {
 		var webhooks = mock(OrderWebhook.class);
 		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
-		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE);
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE, Money.of("100000.00", "IDR"));
 		assertEquals(Payment.Status.FAILED, payment.status());
 		org.junit.jupiter.api.Assertions.assertNull(payment.commission());
 		verify(webhooks).notify(payment);
@@ -48,8 +48,8 @@ class PaymentServiceTest {
 	@Test
 	void succeededOmitsFailedCharges() {
 		var service = new PaymentService(new FakePayments(), mock(OrderWebhook.class), run -> {});
-		service.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS);
-		service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE);
+		service.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS, Money.of("100000.00", "IDR"));
+		service.charge(UUID.randomUUID(), Payment.Outcome.FAILURE, Money.of("100000.00", "IDR"));
 		assertEquals(1, service.succeeded().size());
 		assertEquals(Payment.Status.SUCCEEDED, service.succeeded().getFirst().status());
 	}
@@ -61,7 +61,7 @@ class PaymentServiceTest {
 		Later later = deferred::add;
 		var service = new PaymentService(new FakePayments(), webhooks, later);
 
-		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.DELAY);
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.DELAY, Money.of("100000.00", "IDR"));
 
 		assertEquals(Payment.Status.PENDING, payment.status());
 		verify(webhooks, times(0)).notify(payment);
@@ -77,7 +77,7 @@ class PaymentServiceTest {
 	void replaySendsTheSameWebhookAgain() {
 		var webhooks = mock(OrderWebhook.class);
 		var service = new PaymentService(new FakePayments(), webhooks, run -> {});
-		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS);
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.SUCCESS, Money.of("100000.00", "IDR"));
 
 		service.replay(payment.id());
 
@@ -87,7 +87,7 @@ class PaymentServiceTest {
 	@Test
 	void replayWhilePendingIsRejected() {
 		var service = new PaymentService(new FakePayments(), mock(OrderWebhook.class), run -> {});
-		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.DELAY);
+		var payment = service.charge(UUID.randomUUID(), Payment.Outcome.DELAY, Money.of("100000.00", "IDR"));
 		assertThrows(StillPendingException.class, () -> service.replay(payment.id()));
 	}
 

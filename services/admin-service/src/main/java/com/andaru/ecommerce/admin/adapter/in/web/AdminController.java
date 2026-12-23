@@ -48,6 +48,13 @@ public class AdminController {
 		return ResponseEntity.noContent().build();
 	}
 
+	@PostMapping("/products/{id}/unhide")
+	@PreAuthorize("hasRole('admin')")
+	public ResponseEntity<Void> unhide(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		admin.unhideProduct(id, jwt.getTokenValue());
+		return ResponseEntity.noContent().build();
+	}
+
 	@GetMapping("/payouts")
 	@PreAuthorize("hasRole('admin')")
 	public PayoutReportResponse payouts(@AuthenticationPrincipal Jwt jwt) {

@@ -32,7 +32,7 @@ class RestPaymentClientTest {
 		server.expect(requestTo("http://payment.example/api/1.0/payments"))
 				.andExpect(method(HttpMethod.POST))
 				.andExpect(content().json("""
-						{"orderId":"%s","outcome":"SUCCESS"}
+						{"orderId":"%s","outcome":"SUCCESS","amount":"150000.00","currency":"IDR"}
 						""".formatted(orderId)))
 				.andRespond(withSuccess(
 						"""
@@ -41,7 +41,7 @@ class RestPaymentClientTest {
 								.formatted(paymentId, orderId),
 						MediaType.APPLICATION_JSON));
 
-		var charged = payments.charge(orderId, "SUCCESS");
+		var charged = payments.charge(orderId, "SUCCESS", "150000.00", "IDR");
 		assertEquals(paymentId, charged.id());
 		assertEquals("SUCCEEDED", charged.status());
 		server.verify();

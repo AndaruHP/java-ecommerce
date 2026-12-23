@@ -57,7 +57,7 @@ class OrderConfirmedListenerIT {
 	void confirmedJsonSendsMailOnce() throws Exception {
 		var orderId = UUID.fromString("00000000-0000-4000-8000-000000000042");
 		var payload = json.writeValueAsBytes(
-				new OrderConfirmedListener.Confirmed(orderId, "MUG-RED", 2, "SAVE10", "buyer-1"));
+				new OrderConfirmedListener.Confirmed(orderId, "MUG-RED", 2, "SAVE10", "buyer-1", "alice@example.com"));
 		kafkaTemplate.send(OrderConfirmedListener.TOPIC, orderId.toString(), payload).get();
 		kafkaTemplate.send(OrderConfirmedListener.TOPIC, orderId.toString(), payload).get();
 

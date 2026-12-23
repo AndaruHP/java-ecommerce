@@ -3,6 +3,7 @@ package com.andaru.ecommerce.order.application;
 import com.andaru.ecommerce.order.application.port.CartClient;
 import com.andaru.ecommerce.order.application.port.IdempotencyStore;
 import com.andaru.ecommerce.order.application.port.InventoryClient;
+import com.andaru.ecommerce.order.application.port.NotificationClient;
 import com.andaru.ecommerce.order.application.port.OrderEventPublisher;
 import com.andaru.ecommerce.order.application.port.OrderRepository;
 import com.andaru.ecommerce.order.application.port.PaymentClient;
@@ -16,7 +17,8 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.function.UnaryOperator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -38,7 +40,7 @@ public class OrderService {
 	private final Clock clock;
 	private final Duration timeout;
 	private final TransactionTemplate transactions;
-	private final ConcurrentHashMap<UUID, String> mockShippingByOrder = new ConcurrentHashMap<>();
+	private final NotificationClient notifications;
 
 	public OrderService(
 			OrderRepository orders,
@@ -52,7 +54,8 @@ public class OrderService {
 			SagaRepository sagas,
 			Clock clock,
 			@Value("${saga.timeout}") Duration timeout,
-			PlatformTransactionManager transactionManager) {
+			PlatformTransactionManager transactionManager,
+			NotificationClient notifications) {
 		this.orders = orders;
 		this.inventory = inventory;
 		this.events = events;
@@ -65,6 +68,7 @@ public class OrderService {
 		this.clock = clock;
 		this.timeout = timeout;
 		this.transactions = new TransactionTemplate(transactionManager);
+		this.notifications = notifications;
 	}
 
 	public Order place(String idempotencyKey) {
@@ -85,6 +89,16 @@ public class OrderService {
 
 	public Order place(
 			String idempotencyKey, String mockPayment, String mockShipping, String voucherCode, String buyerId) {
+		return place(idempotencyKey, mockPayment, mockShipping, voucherCode, buyerId, null);
+	}
+
+	public Order place(
+			String idempotencyKey,
+			String mockPayment,
+			String mockShipping,
+			String voucherCode,
+			String buyerId,
+			String buyerEmail) {
 		if (idempotencyKey == null || idempotencyKey.isBlank() || idempotencyKey.length() > 64) {
 			throw new IllegalArgumentException("Idempotency-Key must be 1..64 characters");
 		}
@@ -105,20 +119,41 @@ public class OrderService {
 			throw new SingleSkuCheckoutException(cart.items().size());
 		}
 		var line = cart.items().getFirst();
-		var order = new Order(
-				UUID.randomUUID(), line.sku(), line.quantity(), Order.Status.PENDING_PAYMENT, voucherCode, buyerId.trim());
-		inventory.reserve(order.sku(), order.quantity());
-		if (order.hasVoucher()) {
+		var unit = parseAmount(line.unitAmount());
+		if (unit.signum() <= 0) {
+			throw new IllegalArgumentException("cart item is missing a price; add the SKU again");
+		}
+		var subtotal = unit.multiply(BigDecimal.valueOf(line.quantity())).setScale(2, RoundingMode.HALF_EVEN);
+		var pending = new Order(
+				UUID.randomUUID(),
+				line.sku(),
+				line.quantity(),
+				Order.Status.PENDING_PAYMENT,
+				voucherCode,
+				buyerId.trim(),
+				cart.sellerId(),
+				buyerEmail,
+				unit,
+				line.currency(),
+				subtotal,
+				shippingOutcome);
+		inventory.reserve(pending.sku(), pending.quantity());
+		if (pending.hasVoucher()) {
 			try {
-				promotions.reserve(order.id(), order.voucherCode());
+				var reserved = promotions.reserve(pending.id(), pending.voucherCode());
+				var discount = subtotal
+						.multiply(BigDecimal.valueOf(reserved.percentOff()))
+						.divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_EVEN);
+				pending = pending.withPayable(subtotal.subtract(discount));
 			} catch (VoucherRejectedException exception) {
-				inventory.release(order.sku(), order.quantity());
+				inventory.release(pending.sku(), pending.quantity());
 				throw exception;
 			} catch (RuntimeException exception) {
-				inventory.release(order.sku(), order.quantity());
+				inventory.release(pending.sku(), pending.quantity());
 				throw new PromotionUnavailableException(exception);
 			}
 		}
+		var order = pending;
 		var saved = transactions.execute(status -> {
 			var created = orders.save(order);
 			events.orderPlaced(created);
@@ -130,9 +165,9 @@ public class OrderService {
 			sagas.save(saga);
 			return created;
 		});
-		mockShippingByOrder.put(saved.id(), shippingOutcome);
 		try {
-			var charged = payments.charge(saved.id(), outcome);
+			var charged = payments.charge(
+					saved.id(), outcome, saved.payableAmount().toPlainString(), saved.currency());
 			applyPayment(saved.id(), charged.status());
 		} catch (RuntimeException exception) {
 			if (exception instanceof ShippingUnavailableException) {
@@ -178,6 +213,23 @@ public class OrderService {
 		return sagas.findByOrderId(orderId).orElseThrow(() -> new SagaNotFoundException(orderId));
 	}
 
+	public List<Order> listForSeller(String sellerId) {
+		if (sellerId == null || sellerId.isBlank()) {
+			throw new IllegalArgumentException("seller is required");
+		}
+		return orders.findBySellerId(sellerId.trim());
+	}
+
+	public ShippingClient.Result shipmentForBuyer(UUID orderId, String buyerId) {
+		getForBuyer(orderId, buyerId);
+		return shipping.findByOrderId(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
+	}
+
+	public NotificationClient.Result notificationForBuyer(UUID orderId, String buyerId) {
+		getForBuyer(orderId, buyerId);
+		return notifications.findByOrderId(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
+	}
+
 	public List<Order> listForBuyer(String buyerId) {
 		if (buyerId == null || buyerId.isBlank()) {
 			throw new IllegalArgumentException("buyer is required");
@@ -204,7 +256,7 @@ public class OrderService {
 					order.sku(),
 					order.quantity(),
 					ShippingClient.COURIER,
-					mockShippingByOrder.getOrDefault(order.id(), "SUCCESS"));
+					order.mockShipping());
 		} catch (ShipmentRejectedException exception) {
 			compensate(order);
 			return;
@@ -258,6 +310,13 @@ public class OrderService {
 				sagas.save(next.apply(saga));
 			}
 		});
+	}
+
+	private static BigDecimal parseAmount(String raw) {
+		if (raw == null || raw.isBlank()) {
+			return BigDecimal.ZERO;
+		}
+		return new BigDecimal(raw.trim());
 	}
 
 	private static String parseOutcome(String mockPayment) {

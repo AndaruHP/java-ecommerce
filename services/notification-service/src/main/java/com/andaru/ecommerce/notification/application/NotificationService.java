@@ -28,13 +28,18 @@ public class NotificationService {
 	}
 
 	public Delivery confirm(UUID orderId, String sku, int quantity) {
+		return confirm(orderId, sku, quantity, null);
+	}
+
+	public Delivery confirm(UUID orderId, String sku, int quantity, String email) {
 		var existing = deliveries.findByOrderId(orderId);
 		if (existing.isPresent()) {
 			return existing.get();
 		}
+		var to = email == null || email.isBlank() ? buyerEmail : email.trim();
 		var body = "Order " + orderId + " for " + quantity + " x " + sku + " is confirmed.";
-		mail.send(buyerEmail, "Order confirmed", body);
-		return deliveries.save(new Delivery(orderId, buyerEmail, sku, quantity, clock.instant()));
+		mail.send(to, "Order confirmed", body);
+		return deliveries.save(new Delivery(orderId, to, sku, quantity, clock.instant()));
 	}
 
 	public Delivery get(UUID orderId) {

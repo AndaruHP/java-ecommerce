@@ -35,7 +35,7 @@ class RedisCart implements CartRepository {
 		for (var entry : entries.entrySet()) {
 			var field = string(entry.getKey());
 			if (field.startsWith(SKU_PREFIX)) {
-				items.add(new CartItem(field.substring(SKU_PREFIX.length()), Integer.parseInt(string(entry.getValue()))));
+				items.add(readItem(field.substring(SKU_PREFIX.length()), string(entry.getValue())));
 			}
 		}
 		return new Cart(ownerId, sellerId, items);
@@ -51,7 +51,9 @@ class RedisCart implements CartRepository {
 		var hash = new HashMap<String, String>();
 		hash.put(SELLER, cart.sellerId());
 		for (var item : cart.items()) {
-			hash.put(SKU_PREFIX + item.sku(), Integer.toString(item.quantity()));
+			hash.put(
+					SKU_PREFIX + item.sku(),
+					item.quantity() + "|" + item.unitAmount() + "|" + item.currency());
 		}
 		// ponytail: GET+SET is not atomic under concurrent add; upgrade to WATCH/MULTI or a Lua script
 		redis.opsForHash().putAll(key, hash);
@@ -61,6 +63,14 @@ class RedisCart implements CartRepository {
 	@Override
 	public void delete(String ownerId) {
 		redis.delete(key(ownerId));
+	}
+
+	private static CartItem readItem(String sku, String raw) {
+		var parts = raw.split("\\|", 3);
+		if (parts.length == 3) {
+			return new CartItem(sku, Integer.parseInt(parts[0]), parts[1], parts[2]);
+		}
+		return new CartItem(sku, Integer.parseInt(raw));
 	}
 
 	private static String key(String ownerId) {

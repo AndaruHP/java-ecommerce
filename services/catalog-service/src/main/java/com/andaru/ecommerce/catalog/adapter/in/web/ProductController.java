@@ -54,6 +54,12 @@ public class ProductController {
 		return ProductResponse.from(products.hide(id));
 	}
 
+	@PostMapping("/{id}/unhide")
+	@PreAuthorize("hasRole('admin')")
+	public ProductResponse unhide(@PathVariable UUID id) {
+		return ProductResponse.from(products.unhide(id));
+	}
+
 	@GetMapping
 	public ProductPageResponse list(
 			@RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size) {

@@ -64,6 +64,10 @@ public class ShippingService {
 		return shipments.findById(id).orElseThrow(() -> new ShipmentNotFoundException(id));
 	}
 
+	public Shipment getByOrderId(UUID orderId) {
+		return shipments.findByOrderId(orderId).orElseThrow(() -> new ShipmentNotFoundException(orderId));
+	}
+
 	private Rate pick(String courier, int quantity) {
 		var code = courier == null ? "" : courier.trim().toUpperCase(Locale.ROOT);
 		return rates(quantity).stream()

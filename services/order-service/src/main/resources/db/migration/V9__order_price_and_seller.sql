@@ -1,0 +1,6 @@
+ALTER TABLE orders ADD COLUMN seller_id VARCHAR(64);
+ALTER TABLE orders ADD COLUMN buyer_email VARCHAR(200);
+ALTER TABLE orders ADD COLUMN unit_amount NUMERIC(19, 2);
+ALTER TABLE orders ADD COLUMN currency VARCHAR(3);
+ALTER TABLE orders ADD COLUMN payable_amount NUMERIC(19, 2);
+ALTER TABLE orders ADD COLUMN mock_shipping VARCHAR(16);

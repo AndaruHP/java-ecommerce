@@ -30,4 +30,9 @@ class JpaOrderRepository implements OrderRepository {
 	public List<Order> findByBuyerId(String buyerId) {
 		return spring.findByBuyerIdOrderByIdDesc(buyerId).stream().map(OrderEntity::toDomain).toList();
 	}
+
+	@Override
+	public List<Order> findBySellerId(String sellerId) {
+		return spring.findBySellerIdOrderByIdDesc(sellerId).stream().map(OrderEntity::toDomain).toList();
+	}
 }

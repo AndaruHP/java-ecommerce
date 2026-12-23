@@ -5,6 +5,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -29,6 +30,24 @@ class OrderEntity {
 	@Column(name = "buyer_id", length = 64)
 	private String buyerId;
 
+	@Column(name = "seller_id", length = 64)
+	private String sellerId;
+
+	@Column(name = "buyer_email", length = 200)
+	private String buyerEmail;
+
+	@Column(name = "unit_amount", precision = 19, scale = 2)
+	private BigDecimal unitAmount;
+
+	@Column(length = 3)
+	private String currency;
+
+	@Column(name = "payable_amount", precision = 19, scale = 2)
+	private BigDecimal payableAmount;
+
+	@Column(name = "mock_shipping", length = 16)
+	private String mockShipping;
+
 	protected OrderEntity() {}
 
 	static OrderEntity from(Order order) {
@@ -39,10 +58,28 @@ class OrderEntity {
 		entity.status = order.status().name();
 		entity.voucherCode = order.voucherCode();
 		entity.buyerId = order.buyerId();
+		entity.sellerId = order.sellerId();
+		entity.buyerEmail = order.buyerEmail();
+		entity.unitAmount = order.unitAmount();
+		entity.currency = order.currency();
+		entity.payableAmount = order.payableAmount();
+		entity.mockShipping = order.mockShipping();
 		return entity;
 	}
 
 	Order toDomain() {
-		return new Order(id, sku, quantity, Order.Status.valueOf(status), voucherCode, buyerId);
+		return new Order(
+				id,
+				sku,
+				quantity,
+				Order.Status.valueOf(status),
+				voucherCode,
+				buyerId,
+				sellerId,
+				buyerEmail,
+				unitAmount,
+				currency,
+				payableAmount,
+				mockShipping);
 	}
 }

@@ -3,6 +3,7 @@ package com.andaru.ecommerce.identity.adapter.out.persistence;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import com.andaru.ecommerce.identity.application.IdentityService;
+import com.andaru.ecommerce.identity.application.port.SellerRoleGranter;
 import com.andaru.ecommerce.identity.domain.SellerStatus;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -24,6 +25,9 @@ class ProfilePersistenceIT {
 
 	@MockitoBean
 	JwtDecoder jwtDecoder;
+
+	@MockitoBean
+	SellerRoleGranter roles;
 
 	@Autowired
 	IdentityService identities;

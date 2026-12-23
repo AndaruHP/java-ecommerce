@@ -29,9 +29,11 @@ class RestCartClient implements CartClient {
 		if (body == null || body.items() == null) {
 			return new Snapshot(List.of());
 		}
-		return new Snapshot(body.items().stream()
-				.map(item -> new Snapshot.Item(item.sku(), item.quantity()))
-				.toList());
+		return new Snapshot(
+				body.items().stream()
+						.map(item -> new Snapshot.Item(item.sku(), item.quantity(), item.unitAmount(), item.currency()))
+						.toList(),
+				body.sellerId());
 	}
 
 	@Override
@@ -51,7 +53,7 @@ class RestCartClient implements CartClient {
 		throw new IllegalStateException("checkout requires a JWT");
 	}
 
-	private record CartBody(List<CartItemBody> items) {}
+	private record CartBody(String sellerId, List<CartItemBody> items) {}
 
-	private record CartItemBody(String sku, int quantity) {}
+	private record CartItemBody(String sku, int quantity, String unitAmount, String currency) {}
 }

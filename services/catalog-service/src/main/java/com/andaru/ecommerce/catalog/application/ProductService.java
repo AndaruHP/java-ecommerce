@@ -50,6 +50,15 @@ public class ProductService {
 		return hidden;
 	}
 
+	public Product unhide(UUID id) {
+		var current = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));
+		var visible = products.save(current.unhide());
+		cache.evict(current);
+		cache.evict(visible);
+		events.changed(visible);
+		return visible;
+	}
+
 	public Product get(UUID id) {
 		var found = cache.findById(id).orElseGet(() -> {
 			var loaded = products.findById(id).orElseThrow(() -> new ProductNotFoundException(id));

@@ -67,4 +67,8 @@ public final class Product {
 	public Product hide() {
 		return new Product(id, name, skus, sellerId, true);
 	}
+
+	public Product unhide() {
+		return new Product(id, name, skus, sellerId, false);
+	}
 }

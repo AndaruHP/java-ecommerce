@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.identity.application;
 
 import com.andaru.ecommerce.identity.application.port.ProfileRepository;
+import com.andaru.ecommerce.identity.application.port.SellerRoleGranter;
 import com.andaru.ecommerce.identity.domain.Address;
 import com.andaru.ecommerce.identity.domain.Profile;
 import com.andaru.ecommerce.identity.domain.SellerStatus;
@@ -13,9 +14,11 @@ import org.springframework.transaction.annotation.Transactional;
 public class IdentityService {
 
 	private final ProfileRepository profiles;
+	private final SellerRoleGranter roles;
 
-	public IdentityService(ProfileRepository profiles) {
+	public IdentityService(ProfileRepository profiles, SellerRoleGranter roles) {
 		this.profiles = profiles;
+		this.roles = roles;
 	}
 
 	@Transactional
@@ -58,7 +61,9 @@ public class IdentityService {
 				.findBySellerApplicationId(applicationId)
 				.orElseThrow(() -> new SellerApplicationNotFoundException(applicationId));
 		profile.approveSeller();
-		return profiles.save(profile);
+		var saved = profiles.save(profile);
+		roles.grantSeller(saved.keycloakSubject());
+		return saved;
 	}
 
 	@Transactional

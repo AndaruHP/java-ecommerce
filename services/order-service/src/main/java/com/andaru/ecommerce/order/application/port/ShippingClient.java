@@ -9,4 +9,6 @@ public interface ShippingClient {
 	record Result(UUID id, UUID orderId, String courier, String status) {}
 
 	Result create(UUID orderId, String sku, int quantity, String courier, String outcome);
+
+	java.util.Optional<Result> findByOrderId(UUID orderId);
 }

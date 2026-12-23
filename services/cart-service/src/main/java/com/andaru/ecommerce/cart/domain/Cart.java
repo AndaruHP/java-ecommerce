@@ -31,6 +31,10 @@ public final class Cart {
 	}
 
 	public Cart add(String sku, int quantity, String sellerId) {
+		return add(sku, quantity, sellerId, "0.00", "IDR");
+	}
+
+	public Cart add(String sku, int quantity, String sellerId, String unitAmount, String currency) {
 		if (this.sellerId != null && !this.sellerId.equals(sellerId)) {
 			throw new MixedSellerException(this.sellerId, sellerId);
 		}
@@ -38,14 +42,14 @@ public final class Cart {
 		var found = false;
 		for (var item : items) {
 			if (item.sku().equals(sku)) {
-				merged.add(new CartItem(sku, item.quantity() + quantity));
+				merged.add(new CartItem(sku, item.quantity() + quantity, unitAmount, currency));
 				found = true;
 			} else {
 				merged.add(item);
 			}
 		}
 		if (!found) {
-			merged.add(new CartItem(sku, quantity));
+			merged.add(new CartItem(sku, quantity, unitAmount, currency));
 		}
 		return new Cart(ownerId, sellerId, merged);
 	}

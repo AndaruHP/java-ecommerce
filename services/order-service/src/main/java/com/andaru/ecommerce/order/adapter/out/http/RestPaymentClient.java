@@ -17,12 +17,12 @@ class RestPaymentClient implements PaymentClient {
 	}
 
 	@Override
-	public Result charge(UUID orderId, String outcome) {
+	public Result charge(UUID orderId, String outcome, String amount, String currency) {
 		var body = restClient
 				.post()
 				.uri("/api/1.0/payments")
 				.contentType(MediaType.APPLICATION_JSON)
-				.body(new ChargeBody(orderId, outcome))
+				.body(new ChargeBody(orderId, outcome, amount, currency))
 				.retrieve()
 				.body(ChargeResponse.class);
 		if (body == null) {
@@ -31,7 +31,7 @@ class RestPaymentClient implements PaymentClient {
 		return new Result(body.id(), body.orderId(), body.status());
 	}
 
-	private record ChargeBody(UUID orderId, String outcome) {}
+	private record ChargeBody(UUID orderId, String outcome, String amount, String currency) {}
 
 	private record ChargeResponse(UUID id, UUID orderId, String outcome, String status) {}
 }

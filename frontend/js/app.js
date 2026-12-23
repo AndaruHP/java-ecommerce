@@ -568,8 +568,11 @@ async function orderPage() {
 		$("#main").innerHTML = `
 			<h1>Order</h1>
 			<p>${h(order.sku)} × ${h(order.quantity)} — ${h(order.status)}</p>
+			<p>Payable ${h(money(order.payableAmount, order.currency))}</p>
 			${order.voucherCode ? `<p>Voucher ${h(order.voucherCode)}</p>` : ""}
 			${sagaHtml}
+			<section id="shipment"><h2>Shipment</h2><p class="muted">Loading…</p></section>
+			<section id="notification"><h2>Notification</h2><p class="muted">Loading…</p></section>
 			${
 				canReview
 					? `<section><h2>Review</h2><form id="review">
@@ -579,6 +582,18 @@ async function orderPage() {
 					</form></section>`
 					: "<p class=\"muted\">Review is available after the order is confirmed. Shipping APIs stay service-role on purpose.</p>"
 			}`;
+		try {
+			const shipment = await apiJson("/orders/" + encodeURIComponent(id) + "/shipment");
+			$("#shipment").innerHTML = `<h2>Shipment</h2><p>${h(shipment.courier)} — ${h(shipment.status)}</p>`;
+		} catch (err) {
+			$("#shipment").innerHTML = `<h2>Shipment</h2><p class="muted">${h(err.message)}</p>`;
+		}
+		try {
+			const note = await apiJson("/orders/" + encodeURIComponent(id) + "/notification");
+			$("#notification").innerHTML = `<h2>Notification</h2><p>Sent to ${h(note.to)} at ${h(when(note.sentAt))}</p>`;
+		} catch (err) {
+			$("#notification").innerHTML = `<h2>Notification</h2><p class="muted">${h(err.message)}</p>`;
+		}
 		$("#review")?.addEventListener("submit", async (e) => {
 			e.preventDefault();
 			const data = new FormData(e.target);
@@ -627,7 +642,7 @@ async function accountPage() {
 			</section>
 			<section>
 				<h2>Become a seller</h2>
-				<p class="muted">Admin approves on the admin page. There is no seller order inbox yet (orders have buyerId, not sellerId).</p>
+				<p class="muted">After Carol approves, log out and log in again so the new seller role is on your token.</p>
 				<button type="button" id="apply">Apply as seller</button>
 			</section>`;
 		$("#rename").addEventListener("submit", async (e) => {
@@ -687,7 +702,8 @@ async function sellerPage() {
 			<label>Available <input name="available" type="number" min="0" required></label>
 			<button type="submit">Update stock</button>
 		</form>
-		<section id="mine"><h2>Your products</h2><p class="muted">Loading…</p></section>`;
+		<section id="mine"><h2>Your products</h2><p class="muted">Loading…</p></section>
+		<section id="incoming"><h2>Incoming orders</h2><p class="muted">Loading…</p></section>`;
 	$("#create").addEventListener("submit", async (e) => {
 		e.preventDefault();
 		const data = Object.fromEntries(new FormData(e.target).entries());
@@ -734,6 +750,16 @@ async function sellerPage() {
 	} catch (err) {
 		$("#mine").innerHTML = `<h2>Your products</h2><p>${h(err.message)}</p>`;
 	}
+	try {
+		const incoming = await apiJson("/orders/incoming");
+		$("#incoming").innerHTML =
+			"<h2>Incoming orders</h2>" +
+			(incoming.length
+				? `<ul>${incoming.map((o) => `<li>${h(o.sku)} × ${h(o.quantity)} — ${h(o.status)} — ${h(money(o.payableAmount, o.currency))}</li>`).join("")}</ul>`
+				: "<p class=\"muted\">No orders for your shop yet.</p>");
+	} catch (err) {
+		$("#incoming").innerHTML = `<h2>Incoming orders</h2><p>${h(err.message)}</p>`;
+	}
 }
 
 async function adminPage() {
@@ -749,6 +775,11 @@ async function adminPage() {
 			<label>Product id <input name="id" required></label>
 			<button type="submit">Hide</button>
 		</form>
+		<form id="unhide">
+			<h2>Unhide product</h2>
+			<label>Product id <input name="id" required></label>
+			<button type="submit">Unhide</button>
+		</form>
 		<section id="payouts"><h2>Payouts</h2><p class="muted">Loading…</p></section>`;
 	$("#hide").addEventListener("submit", async (e) => {
 		e.preventDefault();
@@ -760,6 +791,20 @@ async function adminPage() {
 				throw new Error(problemMessage(body, res.statusText));
 			}
 			flash("Hidden");
+		} catch (err) {
+			flash(err.message);
+		}
+	});
+	$("#unhide").addEventListener("submit", async (e) => {
+		e.preventDefault();
+		const id = new FormData(e.target).get("id");
+		try {
+			const res = await api("/admin/products/" + encodeURIComponent(id) + "/unhide", { method: "POST" });
+			if (!res.ok) {
+				const body = await res.json().catch(() => ({}));
+				throw new Error(problemMessage(body, res.statusText));
+			}
+			flash("Visible again");
 		} catch (err) {
 			flash(err.message);
 		}

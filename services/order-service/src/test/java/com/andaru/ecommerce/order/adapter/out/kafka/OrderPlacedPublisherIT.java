@@ -88,8 +88,8 @@ class OrderPlacedPublisherIT {
 	void placeWritesOutboxThenPollerPublishes() {
 		var span = tracer.nextSpan().name("test-place").start();
 		try (var ignored = tracer.withSpan(span)) {
-			when(carts.get()).thenReturn(new CartClient.Snapshot(List.of(new CartClient.Snapshot.Item("MUG-RED", 2))));
-			when(payments.charge(any(), any()))
+			when(carts.get()).thenReturn(new CartClient.Snapshot(List.of(new CartClient.Snapshot.Item("MUG-RED", 2, "75000.00", "IDR"))));
+			when(payments.charge(any(), any(), any(), any()))
 					.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED"));
 			when(shipping.create(any(), any(), anyInt(), any(), any()))
 					.thenReturn(new ShippingClient.Result(UUID.randomUUID(), UUID.randomUUID(), "JNE", "CREATED"));

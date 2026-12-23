@@ -28,6 +28,12 @@ spring:
         jwt:
           issuer-uri: http://localhost:8180/realms/marketplace
 
+keycloak:
+  admin-url: http://localhost:8180
+  realm: marketplace
+  admin-username: admin
+  admin-password: admin
+
 server:
   port: 8084
 

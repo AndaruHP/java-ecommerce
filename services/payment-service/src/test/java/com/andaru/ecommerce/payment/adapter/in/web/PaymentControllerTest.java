@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.andaru.ecommerce.payment.application.PaymentService;
+import com.andaru.ecommerce.payment.domain.Money;
 import com.andaru.ecommerce.payment.domain.Payment;
 import java.util.List;
 import java.util.UUID;
@@ -38,13 +39,13 @@ class PaymentControllerTest {
 	void chargeAsServiceReturnsCreated() throws Exception {
 		var orderId = UUID.fromString("00000000-0000-4000-8000-000000000001");
 		var paymentId = UUID.fromString("00000000-0000-4000-8000-000000000002");
-		when(payments.charge(orderId, Payment.Outcome.SUCCESS))
+		when(payments.charge(orderId, Payment.Outcome.SUCCESS, Money.of("100000.00", "IDR")))
 				.thenReturn(new Payment(paymentId, orderId, Payment.Outcome.SUCCESS, Payment.Status.SUCCEEDED));
 		mvc.perform(post("/api/1.0/payments")
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"orderId":"%s","outcome":"SUCCESS"}
+								{"orderId":"%s","outcome":"SUCCESS","amount":"100000.00","currency":"IDR"}
 								""".formatted(orderId)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.id").value(paymentId.toString()))
@@ -57,7 +58,7 @@ class PaymentControllerTest {
 		var paymentId = UUID.fromString("00000000-0000-4000-8000-000000000002");
 		var gross = com.andaru.ecommerce.payment.domain.Money.of("100000.00", "IDR");
 		var commission = gross.percent(10);
-		when(payments.charge(orderId, Payment.Outcome.SUCCESS))
+		when(payments.charge(orderId, Payment.Outcome.SUCCESS, Money.of("100000.00", "IDR")))
 				.thenReturn(new Payment(
 						paymentId,
 						orderId,
@@ -70,7 +71,7 @@ class PaymentControllerTest {
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_service")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"orderId":"%s","outcome":"SUCCESS"}
+								{"orderId":"%s","outcome":"SUCCESS","amount":"100000.00","currency":"IDR"}
 								""".formatted(orderId)))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.commission.amount").value("10000.00"))
@@ -90,7 +91,7 @@ class PaymentControllerTest {
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.contentType(MediaType.APPLICATION_JSON)
 						.content("""
-								{"orderId":"00000000-0000-4000-8000-000000000001","outcome":"SUCCESS"}
+								{"orderId":"00000000-0000-4000-8000-000000000001","outcome":"SUCCESS","amount":"100000.00","currency":"IDR"}
 								"""))
 				.andExpect(status().isForbidden());
 	}

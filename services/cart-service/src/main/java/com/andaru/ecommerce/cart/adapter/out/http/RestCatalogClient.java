@@ -29,11 +29,22 @@ class RestCatalogClient implements CatalogClient {
 					throw new SkuNotFoundException(sku);
 				})
 				.body(CatalogProduct.class);
-		if (body == null || body.sellerId() == null || body.sellerId().isBlank()) {
+		if (body == null || body.sellerId() == null || body.sellerId().isBlank() || body.skus() == null) {
 			throw new SkuNotFoundException(sku);
 		}
-		return new Product(body.sellerId());
+		var match = body.skus().stream()
+				.filter(item -> sku.equals(item.code()))
+				.findFirst()
+				.orElseThrow(() -> new SkuNotFoundException(sku));
+		if (match.price() == null || match.price().amount() == null || match.price().currency() == null) {
+			throw new SkuNotFoundException(sku);
+		}
+		return new Product(body.sellerId(), match.price().amount(), match.price().currency());
 	}
 
-	private record CatalogProduct(String sellerId) {}
+	private record CatalogProduct(String sellerId, java.util.List<CatalogSku> skus) {}
+
+	private record CatalogSku(String code, CatalogPrice price) {}
+
+	private record CatalogPrice(String amount, String currency) {}
 }

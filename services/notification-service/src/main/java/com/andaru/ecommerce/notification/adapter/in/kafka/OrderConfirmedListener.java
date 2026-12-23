@@ -22,8 +22,8 @@ class OrderConfirmedListener {
 	@KafkaListener(topics = TOPIC)
 	void onMessage(byte[] value) {
 		var message = json.readValue(value, Confirmed.class);
-		notifications.confirm(message.orderId(), message.sku(), message.quantity());
+		notifications.confirm(message.orderId(), message.sku(), message.quantity(), message.buyerEmail());
 	}
 
-	record Confirmed(UUID orderId, String sku, int quantity, String voucherCode, String buyerId) {}
+	record Confirmed(UUID orderId, String sku, int quantity, String voucherCode, String buyerId, String buyerEmail) {}
 }

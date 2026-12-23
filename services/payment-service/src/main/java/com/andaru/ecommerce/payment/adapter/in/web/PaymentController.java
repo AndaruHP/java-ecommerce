@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.payment.adapter.in.web;
 
 import com.andaru.ecommerce.payment.application.PaymentService;
+import com.andaru.ecommerce.payment.domain.Money;
 import jakarta.validation.Valid;
 import java.util.List;
 import java.util.UUID;
@@ -27,7 +28,8 @@ public class PaymentController {
 	@PostMapping
 	@PreAuthorize("hasRole('service')")
 	public ResponseEntity<PaymentResponse> charge(@Valid @RequestBody ChargeRequest request) {
-		var created = payments.charge(request.orderId(), request.outcome());
+		var created = payments.charge(
+				request.orderId(), request.outcome(), Money.of(request.amount(), request.currency()));
 		return ResponseEntity.status(HttpStatus.CREATED).body(PaymentResponse.from(created));
 	}
 

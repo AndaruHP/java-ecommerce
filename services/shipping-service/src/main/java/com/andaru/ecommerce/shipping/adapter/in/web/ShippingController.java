@@ -44,4 +44,10 @@ public class ShippingController {
 	public ShipmentResponse get(@PathVariable UUID id) {
 		return ShipmentResponse.from(shipping.get(id));
 	}
+
+	@GetMapping("/shipments/by-order/{orderId}")
+	@PreAuthorize("hasRole('service')")
+	public ShipmentResponse getByOrder(@PathVariable UUID orderId) {
+		return ShipmentResponse.from(shipping.getByOrderId(orderId));
+	}
 }

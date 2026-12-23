@@ -51,7 +51,7 @@ class OrderControllerTest {
 	@Test
 	void placeReturnsCreated() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
-		when(orders.place(KEY, "SUCCESS", "SUCCESS", null, "user")).thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID, null, "user"));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", null, "user", null)).thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID, null, "user"));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
@@ -64,7 +64,7 @@ class OrderControllerTest {
 
 	@Test
 	void placeWhenInventoryRejectsReturnsConflict() throws Exception {
-		when(orders.place(KEY, "SUCCESS", "SUCCESS", null, "user")).thenThrow(new InventoryRejectedException("MUG-RED", 409));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", null, "user", null)).thenThrow(new InventoryRejectedException("MUG-RED", 409));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
@@ -77,7 +77,7 @@ class OrderControllerTest {
 	void placeWhenCircuitOpenReturnsServiceUnavailable() throws Exception {
 		var breaker = CircuitBreaker.ofDefaults("inventory");
 		breaker.transitionToOpenState();
-		when(orders.place(KEY, "SUCCESS", "SUCCESS", null, "user")).thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", null, "user", null)).thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY))
@@ -89,7 +89,7 @@ class OrderControllerTest {
 	@Test
 	void placeForwardsVoucherHeader() throws Exception {
 		var id = UUID.fromString("00000000-0000-4000-8000-000000000001");
-		when(orders.place(KEY, "SUCCESS", "SUCCESS", "SAVE10", "user"))
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", "SAVE10", "user", null))
 				.thenReturn(new Order(id, "MUG-RED", 2, Order.Status.PAID, "SAVE10", "user"));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
@@ -101,7 +101,7 @@ class OrderControllerTest {
 
 	@Test
 	void placeWhenVoucherRejectsReturnsConflict() throws Exception {
-		when(orders.place(KEY, "SUCCESS", "SUCCESS", "NOPE", "user")).thenThrow(new VoucherRejectedException("NOPE"));
+		when(orders.place(KEY, "SUCCESS", "SUCCESS", "NOPE", "user", null)).thenThrow(new VoucherRejectedException("NOPE"));
 		mvc.perform(post(ORDERS)
 						.with(jwt().authorities(new SimpleGrantedAuthority("ROLE_customer")))
 						.header("Idempotency-Key", KEY)

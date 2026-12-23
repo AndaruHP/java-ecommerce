@@ -12,4 +12,6 @@ public interface OrderRepository {
 	Optional<Order> findById(UUID id);
 
 	List<Order> findByBuyerId(String buyerId);
+
+	List<Order> findBySellerId(String sellerId);
 }

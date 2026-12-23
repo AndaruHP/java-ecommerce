@@ -40,6 +40,10 @@ public class AdminService {
 		catalog.hide(productId, accessToken);
 	}
 
+	public void unhideProduct(UUID productId, String accessToken) {
+		catalog.unhide(productId, accessToken);
+	}
+
 	public PayoutReport payouts(String accessToken) {
 		var lines = payments.succeeded(accessToken);
 		var currency = lines.stream().map(PayoutLine::currency).filter(value -> value != null).findFirst().orElse("IDR");

@@ -33,7 +33,8 @@ public class OrderController {
 			@RequestHeader(value = "X-Mock-Shipping", defaultValue = "SUCCESS") String mockShipping,
 			@RequestHeader(value = "X-Voucher", required = false) String voucher,
 			@AuthenticationPrincipal Jwt jwt) {
-		var created = orders.place(idempotencyKey, mockPayment, mockShipping, voucher, jwt.getSubject());
+		var created = orders.place(
+				idempotencyKey, mockPayment, mockShipping, voucher, jwt.getSubject(), jwt.getClaimAsString("email"));
 		return ResponseEntity.status(HttpStatus.CREATED).body(OrderResponse.from(created));
 	}
 
@@ -49,9 +50,29 @@ public class OrderController {
 		return OrderResponse.from(orders.getForBuyer(id, jwt.getSubject()));
 	}
 
+	@GetMapping("/incoming")
+	@PreAuthorize("hasRole('seller')")
+	public List<OrderResponse> incoming(@AuthenticationPrincipal Jwt jwt) {
+		return orders.listForSeller(jwt.getSubject()).stream().map(OrderResponse::from).toList();
+	}
+
 	@GetMapping("/{id}/saga")
 	@PreAuthorize("hasRole('customer')")
 	public SagaResponse saga(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
 		return SagaResponse.from(orders.saga(id, jwt.getSubject()));
+	}
+
+	@GetMapping("/{id}/shipment")
+	@PreAuthorize("hasRole('customer')")
+	public ShipmentView shipment(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		var found = orders.shipmentForBuyer(id, jwt.getSubject());
+		return new ShipmentView(found.id(), found.orderId(), found.courier(), found.status());
+	}
+
+	@GetMapping("/{id}/notification")
+	@PreAuthorize("hasRole('customer')")
+	public NotificationView notification(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+		var found = orders.notificationForBuyer(id, jwt.getSubject());
+		return new NotificationView(found.orderId(), found.to(), found.sku(), found.quantity(), found.sentAt());
 	}
 }

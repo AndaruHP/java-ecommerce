@@ -24,4 +24,13 @@ class RestCatalogModeration implements CatalogModeration {
 				.retrieve()
 				.toBodilessEntity();
 	}
+
+	@Override
+	public void unhide(UUID productId, String accessToken) {
+		http.post()
+				.uri("/api/1.0/products/{id}/unhide", productId)
+				.header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken)
+				.retrieve()
+				.toBodilessEntity();
+	}
 }

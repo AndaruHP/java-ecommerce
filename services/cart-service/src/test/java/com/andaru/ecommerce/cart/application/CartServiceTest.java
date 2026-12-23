@@ -19,7 +19,7 @@ class CartServiceTest {
 	void addLooksUpSellerThenPersists() {
 		var store = new MemoryCarts();
 		var catalog = mock(CatalogClient.class);
-		when(catalog.findBySku("MUG-RED")).thenReturn(new CatalogClient.Product("sub-bob"));
+		when(catalog.findBySku("MUG-RED")).thenReturn(new CatalogClient.Product("sub-bob", "75000.00", "IDR"));
 		var carts = new CartService(store, catalog);
 
 		var cart = carts.add("sub-alice", "MUG-RED", 2);
@@ -33,7 +33,7 @@ class CartServiceTest {
 		var store = new MemoryCarts();
 		store.save(Cart.empty("sub-alice").add("MUG-RED", 1, "sub-bob"));
 		var catalog = mock(CatalogClient.class);
-		when(catalog.findBySku("TEA-GREEN")).thenReturn(new CatalogClient.Product("sub-carol"));
+		when(catalog.findBySku("TEA-GREEN")).thenReturn(new CatalogClient.Product("sub-carol", "40000.00", "IDR"));
 		var carts = new CartService(store, catalog);
 
 		assertThrows(MixedSellerException.class, () -> carts.add("sub-alice", "TEA-GREEN", 1));

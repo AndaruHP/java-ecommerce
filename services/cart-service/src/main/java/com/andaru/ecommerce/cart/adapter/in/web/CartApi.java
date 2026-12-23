@@ -9,10 +9,10 @@ import java.util.List;
 
 record AddItemRequest(@NotBlank String sku, @NotNull @Min(1) Integer quantity) {}
 
-record CartItemResponse(String sku, int quantity) {
+record CartItemResponse(String sku, int quantity, String unitAmount, String currency) {
 
 	static CartItemResponse from(CartItem item) {
-		return new CartItemResponse(item.sku(), item.quantity());
+		return new CartItemResponse(item.sku(), item.quantity(), item.unitAmount(), item.currency());
 	}
 }
 

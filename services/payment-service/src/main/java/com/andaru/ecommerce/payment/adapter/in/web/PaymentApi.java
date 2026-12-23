@@ -5,7 +5,11 @@ import com.andaru.ecommerce.payment.domain.Payment;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 
-record ChargeRequest(@NotNull UUID orderId, @NotNull Payment.Outcome outcome) {}
+record ChargeRequest(
+		@NotNull UUID orderId,
+		@NotNull Payment.Outcome outcome,
+		@NotNull String amount,
+		@NotNull String currency) {}
 
 record MoneyView(String amount, String currency) {
 

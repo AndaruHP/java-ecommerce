@@ -63,6 +63,12 @@ class AdminServiceTest {
 			this.hidden = productId;
 			this.token = accessToken;
 		}
+
+		@Override
+		public void unhide(UUID productId, String accessToken) {
+			this.hidden = null;
+			this.token = accessToken;
+		}
 	}
 
 	static final class FakePayments implements PaymentLedger {
