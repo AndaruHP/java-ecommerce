@@ -1,6 +1,7 @@
 package com.andaru.ecommerce.order.adapter.out.http;
 
 import com.andaru.ecommerce.order.application.port.CartClient;
+import io.micrometer.observation.ObservationRegistry;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -14,9 +15,11 @@ class RestCartClient implements CartClient {
 
 	private final RestClient http;
 
-	RestCartClient(@Value("${cart.base-url}") String baseUrl) {
-		// own builder: the auto RestClient.Builder carries inventory client-credentials
-		this.http = RestClient.builder().baseUrl(baseUrl).build();
+	RestCartClient(ObservationRegistry observations, @Value("${cart.base-url}") String baseUrl) {
+		// Own builder: the auto RestClient.Builder carries the inventory client-credentials interceptor,
+		// which would replace the buyer's JWT. The registry is still required so GET and DELETE are
+		// client spans and cart-service continues the same trace.
+		this.http = RestClient.builder().baseUrl(baseUrl).observationRegistry(observations).build();
 	}
 
 	@Override
