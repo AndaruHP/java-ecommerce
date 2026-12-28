@@ -31,7 +31,8 @@
   "transforms.outbox.table.field.event.key": "message_key",
   "transforms.outbox.table.field.event.payload": "payload",
   "transforms.outbox.route.by.field": "topic",
-  "transforms.outbox.route.topic.replacement": "$${routedByValue}",
+  "transforms.outbox.route.topic.regex": "(.*)",
+  "transforms.outbox.route.topic.replacement": "$1",
   "transforms.outbox.table.fields.additional.placement": "traceparent:header:traceparent",
   "transforms.outbox.table.field.additional.missing": "ignore",
   "transforms.outbox.tracing.with.context.field.only": "true"
