@@ -112,10 +112,10 @@ class OrderExceptionHandler {
 	}
 
 	@ExceptionHandler(RestClientException.class)
-	ProblemDetail inventoryDown(RestClientException exception) {
+	ProblemDetail downstreamDown(RestClientException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(
-				HttpStatus.BAD_GATEWAY, "inventory-service is unavailable");
-		problem.setTitle("Inventory Unavailable");
+				HttpStatus.BAD_GATEWAY, "a downstream HTTP call failed");
+		problem.setTitle("Downstream Unavailable");
 		return problem;
 	}
 

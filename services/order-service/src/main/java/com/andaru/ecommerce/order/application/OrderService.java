@@ -154,17 +154,29 @@ public class OrderService {
 			}
 		}
 		var order = pending;
-		var saved = transactions.execute(status -> {
-			var created = orders.save(order);
-			events.orderPlaced(created);
-			keys.remember(idempotencyKey, created.id());
-			var saga = Saga.start(created.id(), clock.instant(), timeout);
-			if (created.hasVoucher()) {
-				saga = saga.voucherReserved();
-			}
-			sagas.save(saga);
-			return created;
-		});
+		final Order saved;
+		try {
+			saved = transactions.execute(status -> {
+				var created = orders.save(order);
+				events.orderPlaced(created);
+				keys.remember(idempotencyKey, created.id());
+				var saga = Saga.start(created.id(), clock.instant(), timeout);
+				if (created.hasVoucher()) {
+					saga = saga.voucherReserved();
+				}
+				sagas.save(saga);
+				return created;
+			});
+		} catch (RuntimeException exception) {
+			inventory.release(order.sku(), order.quantity());
+			releaseVoucher(order);
+			throw exception;
+		}
+		if (saved == null) {
+			inventory.release(order.sku(), order.quantity());
+			releaseVoucher(order);
+			throw new IllegalStateException("order was not saved");
+		}
 		try {
 			var charged = payments.charge(
 					saved.id(), outcome, saved.payableAmount().toPlainString(), saved.currency());

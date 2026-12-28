@@ -1,9 +1,11 @@
 package com.andaru.ecommerce.inventory.adapter.in.kafka;
 
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import tools.jackson.databind.json.JsonMapper;
 
 final class HttpSchemaRegistry implements SchemaRegistry {
 
@@ -11,24 +13,35 @@ final class HttpSchemaRegistry implements SchemaRegistry {
 			MediaType.parseMediaType("application/vnd.schemaregistry.v1+json");
 
 	private final RestClient http;
+	private final JsonMapper json;
 
 	HttpSchemaRegistry(String baseUrl) {
-		this.http = RestClient.builder().baseUrl(baseUrl).build();
+		this(RestClient.builder().baseUrl(baseUrl).build(), JsonMapper.builder().build());
+	}
+
+	HttpSchemaRegistry(RestClient http, JsonMapper json) {
+		this.http = http;
+		this.json = json;
 	}
 
 	@Override
 	public int register(String subject, String schema) {
 		try {
-			var body = http.post()
+			// Schema Registry expects {"schema":"..."}. Send that JSON explicitly.
+			var raw = http.post()
 					.uri("/subjects/{subject}/versions", subject)
 					.contentType(REGISTRY_JSON)
-					.body(new RegisterRequest(schema))
+					.body(json.writeValueAsString(Map.of("schema", schema)))
 					.retrieve()
-					.body(RegisterResponse.class);
-			if (body == null) {
+					.body(String.class);
+			if (raw == null || raw.isBlank()) {
 				throw new IllegalStateException("schema registry returned an empty body");
 			}
-			return body.id();
+			var id = json.readTree(raw).path("id");
+			if (!id.isNumber()) {
+				throw new IllegalStateException("schema registry returned no id");
+			}
+			return id.asInt();
 		} catch (RestClientResponseException exception) {
 			if (exception.getStatusCode() == HttpStatus.CONFLICT) {
 				throw new IncompatibleSchemaException(
@@ -40,19 +53,14 @@ final class HttpSchemaRegistry implements SchemaRegistry {
 
 	@Override
 	public String schemaById(int id) {
-		var body = http.get()
-				.uri("/schemas/ids/{id}", id)
-				.retrieve()
-				.body(SchemaResponse.class);
-		if (body == null || body.schema() == null) {
+		var raw = http.get().uri("/schemas/ids/{id}", id).retrieve().body(String.class);
+		if (raw == null || raw.isBlank()) {
 			throw new IllegalArgumentException("unknown schema id " + id);
 		}
-		return body.schema();
+		var schema = json.readTree(raw).path("schema");
+		if (!schema.isString() || schema.asString().isBlank()) {
+			throw new IllegalArgumentException("unknown schema id " + id);
+		}
+		return schema.asString();
 	}
-
-	private record RegisterRequest(String schema) {}
-
-	private record RegisterResponse(int id) {}
-
-	private record SchemaResponse(String schema) {}
 }

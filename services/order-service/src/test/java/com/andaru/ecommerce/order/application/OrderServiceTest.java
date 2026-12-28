@@ -217,6 +217,24 @@ class OrderServiceTest {
 	}
 
 	@Test
+	void persistFailureReleasesStockAndVoucher() {
+		var fixture = new Fixture();
+		when(fixture.promotions.reserve(any(), eq("SAVE10")))
+				.thenReturn(new PromotionClient.Result(UUID.randomUUID(), "SAVE10", 10));
+		org.mockito.Mockito.doThrow(new IllegalStateException("schema registry rejected the schema"))
+				.when(fixture.events)
+				.orderPlaced(any());
+
+		assertThrows(
+				IllegalStateException.class,
+				() -> fixture.service().place("k1", "SUCCESS", "SUCCESS", "SAVE10"));
+		verify(fixture.inventory).reserve("MUG-RED", 2);
+		verify(fixture.inventory).release("MUG-RED", 2);
+		verify(fixture.promotions).release(any());
+		verify(fixture.payments, never()).charge(any(), any(), any(), any());
+	}
+
+	@Test
 	void unknownVoucherReleasesStockAndSkipsOrder() {
 		var fixture = new Fixture();
 		when(fixture.promotions.reserve(any(), eq("NOPE"))).thenThrow(new VoucherRejectedException("NOPE"));
