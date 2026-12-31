@@ -1,6 +1,87 @@
 # java-ecommerce
 
-A multi-vendor marketplace built one milestone at a time.
+A multi-vendor marketplace. Buyers browse and check out, sellers list products, and admins approve sellers and moderate the catalog. The browser talks only to the gateway. Each service owns its own data.
+
+Spring Boot 4.2 and Java 25. The storefront is plain HTML and JavaScript, served by the gateway on port 8080. Login is Keycloak authorization code with PKCE. The services themselves only see JWTs.
+
+## What it does
+
+- Guests can browse the catalog, search, see stock, read reviews, and see recommendations.
+- A customer can keep a cart, check out one SKU from one seller, apply voucher `SAVE10` (10% off), and follow the order, shipment, and notification status.
+- After a paid order, that buyer can leave one review for the order.
+- A customer can apply to become a seller. An admin approves the application, which grants the seller role.
+- A seller can create a product and set stock.
+- An admin can approve or reject seller applications, hide or unhide a product, and read payouts.
+
+Seed users, password equal to the username:
+
+| User | Role |
+| --- | --- |
+| `alice` | customer |
+| `bob` | seller |
+| `carol` | admin |
+
+## Services
+
+The gateway is the only public HTTP entry. Payment, promotion, and the order webhook stay off the gateway. Order-service calls those with a machine token (`ROLE_service`). Cart calls forward the buyer's JWT, because a cart belongs to one user.
+
+| Service | Port | Role |
+| --- | --- | --- |
+| gateway | 8080 | Storefront, routing, rate limit, JWT check |
+| inventory-service | 8081 | Stock. Reserve and release are `ROLE_service`. Reading stock is public. |
+| order-service | 8082 | Checkout saga, buyer order list, ownership check |
+| catalog-service | 8083 | Products, cached in Redis |
+| identity-service | 8084 | Profile, addresses, seller applications |
+| cart-service | 8086 | Per-user cart in Redis |
+| payment-service | 8087 | Mock charge, webhook back to order, ledger and payouts |
+| shipping-service | 8088 | Mock shipment after payment succeeds |
+| promotion-service | 8089 | Voucher reserve and release |
+| notification-service | 8090 | Email on `order.order.confirmed.v1`, viewed in Mailpit |
+| review-service | 8092 | Reviews in MongoDB. Who may review is a Postgres `purchases` row. |
+| search-service | 8094 | Product search in OpenSearch |
+| recommendation-service | 8095 | Rule-based lists from confirmed purchases |
+| admin-service | 8096 | Seller approval, catalog hide, payouts |
+
+## Checkout
+
+`POST /api/1.0/orders` needs a customer JWT and an `Idempotency-Key`.
+
+1. Order-service reads the buyer's cart. Checkout accepts one line.
+2. It reserves stock, and reserves the voucher when one is sent.
+3. It saves the order as `PENDING_PAYMENT` and writes `order.order.placed.v1` to the outbox in the same transaction. Debezium copies that row to Kafka. The payload is Avro, registered in Schema Registry.
+4. Payment charges the payable amount. Header `X-Mock-Payment` can be `SUCCESS`, `FAILURE`, or `DELAY`.
+5. On success the order becomes `PAID`, shipping is created, and the cart is cleared. On failure stock and the voucher are released and the order is `FAILED`.
+6. After shipping succeeds, the outbox gets `order.order.confirmed.v1`. Notification sends mail. Review-service records the purchase. Recommendation-service records the SKU.
+
+A buyer can list only their own orders. Opening someone else's order id returns 403.
+
+## Data and local infrastructure
+
+`docker compose` runs the shared infrastructure. The Java services run on the host and connect to `localhost`.
+
+| Piece | Port | Used for |
+| --- | --- | --- |
+| Keycloak | 8180 | Realm `marketplace`, users, clients |
+| Postgres | 5432 | One database per service: orders, inventory, payments, shipping, promotions, notifications, reviews, identity |
+| MongoDB | 27017 | Catalog products and review documents |
+| Redis | 6379 | Cart, catalog cache, gateway rate limit, recommendations |
+| Kafka | 9092 | Domain events |
+| Schema Registry | 8091 | Avro schemas |
+| Kafka Connect | 8093 | Debezium outbox connector |
+| Kafka UI | 8085 | Topics and connector status |
+| OpenSearch | 9200 | Search index |
+| Mailpit | 8025 | Captured notification mail |
+| Prometheus | 9090 | Metrics, 6 hour retention |
+| Grafana | 3001 | Dashboards. Login `admin` / `admin`. |
+| Tempo | 3200 | Traces |
+| Loki | 3100 | Logs |
+| OpenTelemetry Collector | 4317, 4318 | Trace and log export |
+
+Postgres must allow logical replication for the `orders` role, and the Debezium connector `orders-outbox` must be `RUNNING`. Otherwise confirmed orders never reach review-service, and a review is rejected as not a completed purchase.
+
+## Learning notes
+
+The repo was built one milestone at a time. Each note says what that step added and why.
 
 Current milestone: **M46 HTML + JS storefront (PKCE on the gateway)**.
 
