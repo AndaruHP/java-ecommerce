@@ -2,6 +2,15 @@
   "realm": "marketplace",
   "enabled": true,
   "sslRequired": "none",
+  "registrationAllowed": true,
+  "loginWithEmailAllowed": true,
+  "defaultRole": {
+    "name": "default-roles-marketplace",
+    "composite": true,
+    "composites": {
+      "realm": ["customer", "offline_access", "uma_authorization", "view-profile", "manage-account"]
+    }
+  },
   "roles": {
     "realm": [
       { "name": "customer" },
@@ -25,7 +34,7 @@
       "webOrigins": ["http://localhost:8080", "http://localhost:3000"],
       "attributes": {
         "pkce.code.challenge.method": "S256",
-        "post.logout.redirect.uris": "http://localhost:8080/*+"
+        "post.logout.redirect.uris": "+"
       },
       "protocol": "openid-connect",
       "fullScopeAllowed": true,

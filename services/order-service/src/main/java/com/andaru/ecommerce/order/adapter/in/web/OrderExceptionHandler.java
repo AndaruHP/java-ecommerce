@@ -2,8 +2,10 @@ package com.andaru.ecommerce.order.adapter.in.web;
 
 import com.andaru.ecommerce.order.application.EmptyCartException;
 import com.andaru.ecommerce.order.application.InventoryRejectedException;
+import com.andaru.ecommerce.order.application.NotificationNotFoundException;
 import com.andaru.ecommerce.order.application.OrderNotFoundException;
 import com.andaru.ecommerce.order.application.OrderNotOwnedException;
+import com.andaru.ecommerce.order.application.ShipmentNotFoundException;
 import com.andaru.ecommerce.order.application.PaymentUnavailableException;
 import com.andaru.ecommerce.order.application.PromotionUnavailableException;
 import com.andaru.ecommerce.order.application.ShippingUnavailableException;
@@ -44,6 +46,20 @@ class OrderExceptionHandler {
 	ProblemDetail sagaNotFound(SagaNotFoundException exception) {
 		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
 		problem.setTitle("Saga Not Found");
+		return problem;
+	}
+
+	@ExceptionHandler(ShipmentNotFoundException.class)
+	ProblemDetail shipmentNotFound(ShipmentNotFoundException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+		problem.setTitle("Shipment Not Found");
+		return problem;
+	}
+
+	@ExceptionHandler(NotificationNotFoundException.class)
+	ProblemDetail notificationNotFound(NotificationNotFoundException exception) {
+		var problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+		problem.setTitle("Notification Not Found");
 		return problem;
 	}
 

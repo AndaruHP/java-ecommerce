@@ -3,6 +3,9 @@ search:
     opensearch: true
   opensearch:
     uri: http://localhost:9200
+  catalog:
+    uri: http://localhost:8083
+    sync: true
 
 spring:
   application:

@@ -1,8 +1,8 @@
 # java-ecommerce
 
-A multi-vendor marketplace. Buyers browse and check out, sellers list products, and admins approve sellers and moderate the catalog. The browser talks only to the gateway. Each service owns its own data.
+A multi-vendor marketplace. Buyers browse and check out, sellers list products, and admins approve sellers and moderate the catalog. Clients talk only to the gateway. Each service owns its own data.
 
-Spring Boot 4.2 and Java 25. The storefront is plain HTML and JavaScript, served by the gateway on port 8080. Login is Keycloak authorization code with PKCE. The services themselves only see JWTs.
+Spring Boot 4.2 and Java 25. The gateway on port 8080 is an API: routing, rate limit, and JWT check. It does not serve HTML. A separate frontend can call `http://localhost:8080/api/1.0` from `http://localhost:3000`. Login is Keycloak authorization code with PKCE. The services themselves only see JWTs.
 
 ## What it does
 
@@ -21,13 +21,15 @@ Seed users, password equal to the username:
 | `bob` | seller |
 | `carol` | admin |
 
+A new shopper uses Register. Keycloak creates the account and gives it the customer role. The shop never stores the password. The first `GET /api/1.0/me` creates the profile.
+
 ## Services
 
 The gateway is the only public HTTP entry. Payment, promotion, and the order webhook stay off the gateway. Order-service calls those with a machine token (`ROLE_service`). Cart calls forward the buyer's JWT, because a cart belongs to one user.
 
 | Service | Port | Role |
 | --- | --- | --- |
-| gateway | 8080 | Storefront, routing, rate limit, JWT check |
+| gateway | 8080 | API routing, rate limit, JWT check |
 | inventory-service | 8081 | Stock. Reserve and release are `ROLE_service`. Reading stock is public. |
 | order-service | 8082 | Checkout saga, buyer order list, ownership check |
 | catalog-service | 8083 | Products, cached in Redis |
@@ -49,7 +51,7 @@ The gateway is the only public HTTP entry. Payment, promotion, and the order web
 1. Order-service reads the buyer's cart. Checkout accepts one line.
 2. It reserves stock, and reserves the voucher when one is sent.
 3. It saves the order as `PENDING_PAYMENT` and writes `order.order.placed.v1` to the outbox in the same transaction. Debezium copies that row to Kafka. The payload is Avro, registered in Schema Registry.
-4. Payment charges the payable amount. Header `X-Mock-Payment` can be `SUCCESS`, `FAILURE`, or `DELAY`.
+4. Payment charges the payable amount. Header `X-Mock-Payment` can be `SUCCESS`, `FAILURE`, or `DELAY`. The saga timeout does not fail an order while that charge is still in flight. A late `SUCCEEDED` after a timeout reserves stock again and continues checkout.
 5. On success the order becomes `PAID`, shipping is created, and the cart is cleared. On failure stock and the voucher are released and the order is `FAILED`.
 6. After shipping succeeds, the outbox gets `order.order.confirmed.v1`. Notification sends mail. Review-service records the purchase. Recommendation-service records the SKU.
 
@@ -83,7 +85,7 @@ Postgres must allow logical replication for the `orders` role, and the Debezium 
 
 The repo was built one milestone at a time. Each note says what that step added and why.
 
-Current milestone: **M46 HTML + JS storefront (PKCE on the gateway)**.
+Current milestone: **M46 API doors**. The gateway stays an API. A frontend, when added, runs on another origin and calls `/api/1.0`.
 
 - [M1 hexagonal architecture](docs/learning/01-hexagonal-architecture.md)
 - [M2 validation and ProblemDetail](docs/learning/02-validation-and-problem-detail.md)
@@ -130,4 +132,4 @@ Current milestone: **M46 HTML + JS storefront (PKCE on the gateway)**.
 - [M43 static analysis](docs/learning/43-static-analysis.md)
 - [M44 security scanning](docs/learning/44-security-scanning.md)
 - [M45 E2E and images](docs/learning/45-e2e-and-images.md)
-- [M46 storefront (HTML + PKCE)](docs/learning/46-storefront-doors.md)
+- [M46 API doors (PKCE, no HTML on the gateway)](docs/learning/46-storefront-doors.md)

@@ -16,7 +16,9 @@ import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.function.UnaryOperator;
@@ -41,6 +43,7 @@ public class OrderService {
 	private final Duration timeout;
 	private final TransactionTemplate transactions;
 	private final NotificationClient notifications;
+	private final Set<UUID> charging = ConcurrentHashMap.newKeySet();
 
 	public OrderService(
 			OrderRepository orders,
@@ -177,6 +180,7 @@ public class OrderService {
 			releaseVoucher(order);
 			throw new IllegalStateException("order was not saved");
 		}
+		charging.add(saved.id());
 		try {
 			var charged = payments.charge(
 					saved.id(), outcome, saved.payableAmount().toPlainString(), saved.currency());
@@ -187,6 +191,8 @@ public class OrderService {
 			}
 			applyPayment(saved.id(), "FAILED");
 			throw new PaymentUnavailableException(exception);
+		} finally {
+			charging.remove(saved.id());
 		}
 		var current = get(saved.id());
 		if (current.status() == Order.Status.PAID) {
@@ -201,6 +207,10 @@ public class OrderService {
 
 	public synchronized void applyPayment(UUID orderId, String paymentStatus) {
 		var order = get(orderId);
+		if (order.status() == Order.Status.FAILED && "SUCCEEDED".equals(paymentStatus) && timedOut(orderId)) {
+			recoverTimedOutPayment(order);
+			return;
+		}
 		if (order.status() != Order.Status.PENDING_PAYMENT) {
 			return;
 		}
@@ -234,12 +244,12 @@ public class OrderService {
 
 	public ShippingClient.Result shipmentForBuyer(UUID orderId, String buyerId) {
 		getForBuyer(orderId, buyerId);
-		return shipping.findByOrderId(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
+		return shipping.findByOrderId(orderId).orElseThrow(() -> new ShipmentNotFoundException(orderId));
 	}
 
 	public NotificationClient.Result notificationForBuyer(UUID orderId, String buyerId) {
 		getForBuyer(orderId, buyerId);
-		return notifications.findByOrderId(orderId).orElseThrow(() -> new OrderNotFoundException(orderId));
+		return notifications.findByOrderId(orderId).orElseThrow(() -> new NotificationNotFoundException(orderId));
 	}
 
 	public List<Order> listForBuyer(String buyerId) {
@@ -295,6 +305,9 @@ public class OrderService {
 		if (saga == null || !saga.running() || clock.instant().isBefore(saga.deadlineAt())) {
 			return;
 		}
+		if (charging.contains(orderId)) {
+			return;
+		}
 		var order = get(orderId);
 		if (order.status() != Order.Status.PENDING_PAYMENT) {
 			return;
@@ -316,9 +329,32 @@ public class OrderService {
 		}
 	}
 
+	private boolean timedOut(UUID orderId) {
+		return sagas.findByOrderId(orderId).map(saga -> saga.status() == Saga.Status.TIMED_OUT).orElse(false);
+	}
+
+	private void recoverTimedOutPayment(Order order) {
+		try {
+			inventory.reserve(order.sku(), order.quantity());
+		} catch (RuntimeException exception) {
+			return;
+		}
+		if (order.hasVoucher()) {
+			try {
+				promotions.reserve(order.id(), order.voucherCode());
+			} catch (RuntimeException exception) {
+				inventory.release(order.sku(), order.quantity());
+				return;
+			}
+		}
+		var paid = order.paid();
+		orders.save(paid);
+		ship(paid);
+	}
+
 	private void finishSaga(UUID orderId, UnaryOperator<Saga> next) {
 		sagas.findByOrderId(orderId).ifPresent(saga -> {
-			if (saga.running()) {
+			if (saga.running() || saga.status() == Saga.Status.TIMED_OUT) {
 				sagas.save(next.apply(saga));
 			}
 		});

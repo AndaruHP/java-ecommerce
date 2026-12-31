@@ -135,28 +135,10 @@ class GatewayRoutingTest {
     }
 
     @Test
-    void storefrontIndexIsPublicHtml() {
-        http.get()
-                .uri("/")
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .expectHeader()
-                .contentTypeCompatibleWith(MediaType.TEXT_HTML);
-    }
-
-    @Test
-    void storefrontAssetsAndPagesArePublic() {
-        http.get().uri("/js/app.js").exchange().expectStatus().isOk();
-        http.get().uri("/css/app.css").exchange().expectStatus().isOk();
-        http.get()
-                .uri("/account.html")
-                .exchange()
-                .expectStatus()
-                .isOk()
-                .expectHeader()
-                .contentTypeCompatibleWith(MediaType.TEXT_HTML);
-        http.get().uri("/no-such-page.html").exchange().expectStatus().isNotFound();
+    void gatewayDoesNotServeAStorefront() {
+        http.get().uri("/").exchange().expectStatus().isNotFound();
+        http.get().uri("/js/app.js").exchange().expectStatus().isNotFound();
+        http.get().uri("/account.html").exchange().expectStatus().isNotFound();
     }
 
     private static HttpServer startCatalog() {

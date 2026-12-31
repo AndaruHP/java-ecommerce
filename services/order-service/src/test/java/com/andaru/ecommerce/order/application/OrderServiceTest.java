@@ -131,6 +131,44 @@ class OrderServiceTest {
 	}
 
 	@Test
+	void slowSuccessfulChargeIsNotTimedOutWhilePaymentIsInFlight() {
+		var fixture = new Fixture();
+		var service = fixture.service();
+		when(fixture.payments.charge(any(), eq("SUCCESS"), any(), any())).thenAnswer(invocation -> {
+			fixture.clock.set(T0.plusSeconds(11));
+			service.expireDue();
+			return new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "SUCCEEDED");
+		});
+
+		Order placed = service.place("k1");
+
+		assertEquals(Order.Status.PAID, placed.status());
+		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
+		verify(fixture.inventory, never()).release(any(), anyInt());
+		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "SUCCESS");
+	}
+
+	@Test
+	void lateSuccessAfterTimeoutReservesStockAgain() {
+		var fixture = new Fixture();
+		when(fixture.payments.charge(any(), eq("DELAY"), any(), any()))
+				.thenReturn(new PaymentClient.Result(UUID.randomUUID(), UUID.randomUUID(), "PENDING"));
+		var service = fixture.service();
+
+		Order placed = service.place("k1", "DELAY");
+		fixture.clock.set(T0.plusSeconds(11));
+		service.expireDue();
+		assertEquals(Order.Status.FAILED, fixture.stored.get().status());
+
+		service.applyPayment(placed.id(), "SUCCEEDED");
+
+		assertEquals(Order.Status.PAID, fixture.stored.get().status());
+		assertEquals(Saga.Status.COMPLETED, fixture.sagas.byId.get(placed.id()).status());
+		verify(fixture.inventory, times(2)).reserve("MUG-RED", 2);
+		verify(fixture.shipping).create(placed.id(), "MUG-RED", 2, "JNE", "SUCCESS");
+	}
+
+	@Test
 	void timeoutReleasesStockOnce() {
 		var fixture = new Fixture();
 		when(fixture.payments.charge(any(), eq("DELAY"), any(), any()))
