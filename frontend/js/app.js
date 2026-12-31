@@ -105,6 +105,24 @@ function isLoggedIn() {
 	return Boolean(accessToken());
 }
 
+function isCustomer() {
+	return hasRole("customer");
+}
+
+function tokenExpired() {
+	const exp = claims()?.exp;
+	return typeof exp === "number" && exp * 1000 <= Date.now() + 15000;
+}
+
+async function ensureSession() {
+	if (!accessToken()) {
+		return;
+	}
+	if (tokenExpired()) {
+		await refreshAccess();
+	}
+}
+
 function flash(message, into = $("#main")) {
 	if (!into) {
 		return;
@@ -131,13 +149,23 @@ async function api(path, options = {}) {
 	if (options.body && !headers.has("Content-Type") && !(options.body instanceof FormData)) {
 		headers.set("Content-Type", "application/json");
 	}
-	const res = await fetch(API + path, { ...options, headers });
+	let res;
+	try {
+		res = await fetch(API + path, { ...options, headers });
+	} catch {
+		throw new Error("The shop API is unreachable. Start the gateway on port 8080.");
+	}
 	if (res.status === 401 && token) {
 		const refreshed = await refreshAccess();
 		if (refreshed) {
 			headers.set("Authorization", "Bearer " + accessToken());
-			return fetch(API + path, { ...options, headers });
+			try {
+				return await fetch(API + path, { ...options, headers });
+			} catch {
+				throw new Error("The shop API is unreachable. Start the gateway on port 8080.");
+			}
 		}
+		renderNav();
 	}
 	return res;
 }
@@ -273,11 +301,12 @@ function renderNav() {
 	header.innerHTML = `<nav>
 		<a href="/">Catalog</a>
 		<a href="/search.html">Search</a>
-		${isLoggedIn() ? `<a href="/cart.html">Cart</a><a href="/orders.html">Orders</a>` : ""}
+		${isCustomer() ? `<a href="/cart.html">Cart</a><a href="/orders.html">Orders</a>` : ""}
 		${hasRole("seller") || hasRole("admin") ? `<a href="/seller.html">Seller</a>` : ""}
 		${hasRole("admin") ? `<a href="/admin.html">Admin</a>` : ""}
 		${who}
-	</nav>`;
+	</nav>
+	<p class="muted login-note">${isLoggedIn() ? "" : "Log in opens Keycloak. The shop never asks for your password."}</p>`;
 	header.querySelector("[data-login]")?.addEventListener("click", (e) => {
 		e.preventDefault();
 		beginLogin();
@@ -330,7 +359,13 @@ async function catalogPage() {
 		$("#products").innerHTML =
 			"<h2>Products</h2>" +
 			(items.length
-				? `<ul>${items.map((p) => `<li><a href="/product.html?id=${h(p.id)}">${h(p.name)}</a></li>`).join("")}</ul>`
+				? `<ul>${items
+						.map((p) => {
+							const sku = p.skus?.[0];
+							const price = sku?.price;
+							return `<li><a href="/product.html?id=${h(p.id)}">${h(p.name)}</a> — ${h(sku?.code || "")} — ${h(money(price?.amount, price?.currency))}</li>`;
+						})
+						.join("")}</ul>`
 				: "<p class=\"muted\">No products yet. A seller can add one after login.</p>");
 	} catch (err) {
 		$("#products").innerHTML = `<h2>Products</h2><p>${h(err.message)}</p>`;
@@ -361,9 +396,9 @@ async function searchPage() {
 			? `<ul>${hits
 					.map((p) => {
 						const id = p.id || p.productId || "";
-						const sku = p.sku || p.code || "";
+						const sku = p.sku || p.code || p.skus?.[0] || "";
 						const href = id ? `/product.html?id=${encodeURIComponent(id)}` : `/product.html?sku=${encodeURIComponent(sku)}`;
-						return `<li><a href="${href}">${h(p.name || sku || id)}</a></li>`;
+						return `<li><a href="${href}">${h(p.name || sku || id)}</a>${sku ? ` — ${h(sku)}` : ""}</li>`;
 					})
 					.join("")}</ul>`
 			: "<p class=\"muted\">No hits.</p>";
@@ -427,9 +462,9 @@ async function productPage() {
 			<h1>${h(product.name)}</h1>
 			<p>SKU ${h(sku)} — ${h(money(price?.amount, price?.currency))} — stock ${h(stockLabel)}</p>
 			${
-				isLoggedIn()
+				isCustomer()
 					? `<form id="add-cart"><label>Quantity <input name="qty" type="number" min="1" value="1"></label><button type="submit">Add to cart</button></form>`
-					: `<p class="muted">Log in as a customer to add this to a cart.</p>`
+					: `<p class="muted">${isLoggedIn() ? "Only a customer account can add this to a cart. Alice is the seeded customer." : "Log in as a customer to add this to a cart."}</p>`
 			}
 			<section><h2>Reviews</h2>${
 				reviews.length
@@ -455,22 +490,25 @@ async function productPage() {
 }
 
 async function cartPage() {
-	if (!isLoggedIn()) {
-		$("#main").innerHTML = "<p>Log in to see your cart.</p>";
+	if (!isCustomer()) {
+		$("#main").innerHTML = `<p>${isLoggedIn() ? "Cart is only for a customer account." : "Log in to see your cart."}</p>`;
 		return;
 	}
 	try {
 		const cart = await apiJson("/cart");
 		const items = cart.items || [];
+		const total = items.reduce((sum, i) => sum + Number(i.unitAmount || 0) * Number(i.quantity || 0), 0);
+		const currency = items[0]?.currency || "IDR";
 		$("#main").innerHTML = `
 			<h1>Cart</h1>
-			${items.length ? `<table><thead><tr><th>SKU</th><th>Qty</th><th></th></tr></thead><tbody>${items
+			${items.length ? `<table><thead><tr><th>SKU</th><th>Qty</th><th>Price</th><th>Line</th><th></th></tr></thead><tbody>${items
 				.map(
 					(i) =>
-						`<tr><td>${h(i.sku)}</td><td>${h(i.quantity)}</td><td><button data-sku="${h(i.sku)}">Remove</button></td></tr>`,
+						`<tr><td>${h(i.sku)}</td><td>${h(i.quantity)}</td><td>${h(money(i.unitAmount, i.currency))}</td><td>${h(money(Number(i.unitAmount) * Number(i.quantity), i.currency))}</td><td><button data-sku="${h(i.sku)}">Remove</button></td></tr>`,
 				)
 				.join("")}</tbody></table>
-				<p><a href="/checkout.html">Checkout</a></p>
+				<p>Total ${h(money(total, currency))}</p>
+				${items.length === 1 ? `<p><a href="/checkout.html">Checkout</a></p>` : `<p class="muted">Checkout accepts one SKU. Remove the extra line first.</p>`}
 				<p><button data-clear>Clear cart</button></p>` : "<p class=\"muted\">Cart is empty.</p>"}`;
 		$("#main").querySelectorAll("[data-sku]").forEach((btn) => {
 			btn.addEventListener("click", async () => {
@@ -496,40 +534,58 @@ async function cartPage() {
 }
 
 async function checkoutPage() {
-	if (!isLoggedIn()) {
-		$("#main").innerHTML = "<p>Log in to check out.</p>";
+	if (!isCustomer()) {
+		$("#main").innerHTML = `<p>${isLoggedIn() ? "Checkout is only for a customer account." : "Log in to check out."}</p>`;
 		return;
 	}
+	let cart;
+	try {
+		cart = await apiJson("/cart");
+	} catch (err) {
+		$("#main").innerHTML = `<p>${h(err.message)}</p>`;
+		return;
+	}
+	const items = cart.items || [];
+	if (items.length !== 1) {
+		$("#main").innerHTML = `<h1>Checkout</h1><p>${items.length ? "Checkout accepts one SKU. Fix the cart first." : "Cart is empty."}</p><p><a href="/cart.html">Back to cart</a></p>`;
+		return;
+	}
+	const line = items[0];
+	const subtotal = Number(line.unitAmount || 0) * Number(line.quantity || 0);
 	$("#main").innerHTML = `
 		<h1>Checkout</h1>
-		<p class="muted">Place reads your cart (one SKU). Payment and shipping are mocked on the server.</p>
+		<p>${h(line.sku)} × ${h(line.quantity)} — ${h(money(subtotal, line.currency))}</p>
+		<p class="muted">Payment and shipping are mocked and succeed on this form. Voucher SAVE10 takes 10% off.</p>
 		<form id="place">
 			<label>Voucher <input name="voucher" placeholder="SAVE10"></label>
 			<button type="submit">Place order</button>
 		</form>`;
 	$("#place").addEventListener("submit", async (e) => {
 		e.preventDefault();
-		const voucher = new FormData(e.target).get("voucher");
+		const button = e.target.querySelector("button");
+		button.disabled = true;
+		const voucher = String(new FormData(e.target).get("voucher") || "").trim();
 		const headers = {
 			"Idempotency-Key": crypto.randomUUID(),
 			"X-Mock-Payment": "SUCCESS",
 			"X-Mock-Shipping": "SUCCESS",
 		};
 		if (voucher) {
-			headers["X-Voucher"] = String(voucher);
+			headers["X-Voucher"] = voucher;
 		}
 		try {
 			const order = await apiJson("/orders", { method: "POST", headers });
 			location.href = "/order.html?id=" + encodeURIComponent(order.id);
 		} catch (err) {
+			button.disabled = false;
 			flash(err.message);
 		}
 	});
 }
 
 async function ordersPage() {
-	if (!isLoggedIn()) {
-		$("#main").innerHTML = "<p>Log in to see orders.</p>";
+	if (!isCustomer()) {
+		$("#main").innerHTML = `<p>${isLoggedIn() ? "Orders are listed for a customer account." : "Log in to see orders."}</p>`;
 		return;
 	}
 	try {
@@ -564,7 +620,7 @@ async function orderPage() {
 		} catch (err) {
 			sagaHtml = `<section><h2>Saga</h2><p class="muted">${h(err.message)}</p></section>`;
 		}
-		const canReview = isLoggedIn() && String(order.status).toUpperCase() === "PAID";
+		const canReview = isCustomer() && String(order.status).toUpperCase() === "PAID";
 		$("#main").innerHTML = `
 			<h1>Order</h1>
 			<p>${h(order.sku)} × ${h(order.quantity)} — ${h(order.status)}</p>
@@ -580,7 +636,7 @@ async function orderPage() {
 						<label>Comment <textarea name="comment"></textarea></label>
 						<button type="submit">Submit review</button>
 					</form></section>`
-					: "<p class=\"muted\">Review is available after the order is confirmed. Shipping APIs stay service-role on purpose.</p>"
+					: `<p class="muted">${String(order.status).toUpperCase() === "PAID" ? "Only the customer who bought this order can review it." : "A review can be sent after the order is PAID."}</p>`
 			}`;
 		try {
 			const shipment = await apiJson("/orders/" + encodeURIComponent(id) + "/shipment");
@@ -607,6 +663,7 @@ async function orderPage() {
 					}),
 				});
 				flash("Review saved.");
+				e.target.reset();
 			} catch (err) {
 				flash(err.message);
 			}
@@ -745,8 +802,13 @@ async function sellerPage() {
 		$("#mine").innerHTML =
 			"<h2>Your products</h2>" +
 			(mine.length
-				? `<ul>${mine.map((p) => `<li><a href="/product.html?id=${h(p.id)}">${h(p.name)}</a></li>`).join("")}</ul>`
-				: "<p class=\"muted\">None on the first page, or sellerId does not match this login.</p>");
+				? `<ul>${mine
+						.map((p) => {
+							const sku = p.skus?.[0];
+							return `<li><a href="/product.html?id=${h(p.id)}">${h(p.name)}</a> — ${h(sku?.code || "")} — ${h(money(sku?.price?.amount, sku?.price?.currency))}</li>`;
+						})
+						.join("")}</ul>`
+				: "<p class=\"muted\">No visible products for this seller on the first page.</p>");
 	} catch (err) {
 		$("#mine").innerHTML = `<h2>Your products</h2><p>${h(err.message)}</p>`;
 	}
@@ -780,6 +842,7 @@ async function adminPage() {
 			<label>Product id <input name="id" required></label>
 			<button type="submit">Unhide</button>
 		</form>
+		<section id="catalog"><h2>Visible products</h2><p class="muted">Loading…</p></section>
 		<section id="payouts"><h2>Payouts</h2><p class="muted">Loading…</p></section>`;
 	$("#hide").addEventListener("submit", async (e) => {
 		e.preventDefault();
@@ -847,6 +910,36 @@ async function adminPage() {
 		$("#sellers").innerHTML = `<h2>Seller applications</h2><p>${h(err.message)}</p>`;
 	}
 	try {
+		const page = await apiJson("/products?page=0&size=50");
+		const items = page.items || [];
+		$("#catalog").innerHTML =
+			"<h2>Visible products</h2>" +
+			(items.length
+				? `<table><thead><tr><th>Name</th><th>Id</th><th></th></tr></thead><tbody>${items
+						.map(
+							(p) =>
+								`<tr><td>${h(p.name)}</td><td>${h(p.id)}</td><td><button data-hide="${h(p.id)}">Hide</button></td></tr>`,
+						)
+						.join("")}</tbody></table>`
+				: "<p class=\"muted\">No visible products.</p>");
+		$("#catalog").querySelectorAll("[data-hide]").forEach((btn) => {
+			btn.addEventListener("click", async () => {
+				try {
+					const res = await api("/admin/products/" + encodeURIComponent(btn.dataset.hide) + "/hide", { method: "POST" });
+					if (!res.ok) {
+						const body = await res.json().catch(() => ({}));
+						throw new Error(problemMessage(body, res.statusText));
+					}
+					adminPage();
+				} catch (err) {
+					flash(err.message);
+				}
+			});
+		});
+	} catch (err) {
+		$("#catalog").innerHTML = `<h2>Visible products</h2><p>${h(err.message)}</p>`;
+	}
+	try {
 		const report = await apiJson("/admin/payouts");
 		const lines = report.payments || [];
 		$("#payouts").innerHTML = `<h2>Payouts</h2>
@@ -877,6 +970,11 @@ const pages = {
 };
 
 async function boot() {
+	if (location.origin !== "http://localhost:8080") {
+		$("#main").innerHTML =
+			"<p>Open the shop at <a href=\"http://localhost:8080/\">http://localhost:8080/</a>. The gateway serves these pages. Opening index.html, the IntelliJ preview, or port 3000 calls the wrong server, so login is rejected and the catalog returns 404.</p>";
+		return;
+	}
 	const params = new URLSearchParams(location.search);
 	if (params.get("code")) {
 		$("#main").textContent = "Finishing login…";
@@ -888,6 +986,7 @@ async function boot() {
 		}
 		return;
 	}
+	await ensureSession();
 	renderNav();
 	const run = pages[pageName()];
 	if (run) {

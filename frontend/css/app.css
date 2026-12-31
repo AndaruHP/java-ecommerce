@@ -24,6 +24,15 @@ header nav .who {
 	margin-left: auto;
 }
 
+.login-note {
+	margin: 0.4rem 0 0;
+}
+
+td button {
+	display: inline-block;
+	margin: 0;
+}
+
 main section {
 	margin-bottom: 1.5rem;
 }
