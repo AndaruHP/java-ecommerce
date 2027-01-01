@@ -18,3 +18,6 @@ CREATE DATABASE notifications OWNER notifications;
 
 CREATE USER reviews WITH PASSWORD 'reviews';
 CREATE DATABASE reviews OWNER reviews;
+
+CREATE USER carts WITH PASSWORD 'carts';
+CREATE DATABASE carts OWNER carts;

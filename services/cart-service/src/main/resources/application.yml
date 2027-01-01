@@ -7,6 +7,18 @@ spring:
     apiversion:
       use:
         path-segment: 1
+  datasource:
+    url: jdbc:postgresql://localhost:5432/carts
+    username: carts
+    password: carts
+    hikari:
+      pool-name: carts
+      maximum-pool-size: 10
+      minimum-idle: 10
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
   data:
     redis:
       host: localhost

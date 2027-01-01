@@ -6,11 +6,8 @@ import com.andaru.ecommerce.cart.domain.CartItem;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.core.StringRedisTemplate;
-import org.springframework.stereotype.Component;
 
-@Component
 class RedisCart implements CartRepository {
 
 	private static final String SELLER = "_seller";
@@ -19,9 +16,13 @@ class RedisCart implements CartRepository {
 	private final StringRedisTemplate redis;
 	private final Duration ttl;
 
-	RedisCart(StringRedisTemplate redis, @Value("${cart.ttl}") Duration ttl) {
+	RedisCart(StringRedisTemplate redis, Duration ttl) {
 		this.redis = redis;
 		this.ttl = ttl;
+	}
+
+	boolean contains(String ownerId) {
+		return Boolean.TRUE.equals(redis.hasKey(key(ownerId)));
 	}
 
 	@Override

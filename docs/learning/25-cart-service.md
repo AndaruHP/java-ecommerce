@@ -1,16 +1,16 @@
-# M25 — cart-service (Redis)
+# M25 — cart-service (Redis and Postgres)
 
 ## What it is
 
 A marketplace checkout is not “type a SKU in POST /orders.” The customer **adds products**, then **pays what is in the cart**.
 
-`cart-service` (port **8086**) holds that bag in **Redis**, keyed by the JWT `sub`. Redis **TTL** (default 30 minutes, sliding on write) drops abandoned carts. **One seller per cart**: adding a SKU from a second shop is **409**. That keeps one checkout = one order = one saga (M26).
+`cart-service` (port **8086**) holds that bag keyed by the JWT `sub`. **Postgres** keeps the cart. **Redis** is the 30-minute cache (TTL sliding on write). If Redis has no key, the service reads the table and writes the cart back into Redis. **One seller per cart**: adding a SKU from a second shop is **409**. That keeps one checkout = one order = one saga (M26).
 
 ```
 HTTP  -->  CartController  -->  CartService  -->  CartRepository (port)
              adapter in           application         ^
                                                       |
-                                           Redis hash cart:{sub}
+                                           Redis hash cart:{sub}, else Postgres carts
                            CartService  -->  CatalogClient.findBySku
                                                     ^
                                                     |
@@ -35,8 +35,8 @@ The saga (next) starts from a stable “what the customer meant to buy.” A req
 
 ## Where it lives
 
-- `services/cart-service` — hexagon, Redis adapter, port 8086
-- `compose.yaml` — `redis` 6379
+- `services/cart-service` — hexagon, Redis cache and Postgres table, port 8086
+- `compose.yaml` — `redis` 6379, Postgres database `carts`
 - Catalog — `findBySku`
 - Order — `CartClient`; `POST /orders` has no SKU body
 - Gateway — `/api/1.0/cart/**` JWT
@@ -45,7 +45,7 @@ The saga (next) starts from a stable “what the customer meant to buy.” A req
 ## Verify
 
 ```powershell
-docker compose up -d redis
+docker compose up -d redis postgres
 $env:JAVA_HOME = "C:\Program Files\Eclipse Adoptium\jdk-25.0.5.10002-hotspot"
 cd services\cart-service
 .\mvnw.cmd test

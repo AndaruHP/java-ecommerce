@@ -34,7 +34,7 @@ The gateway is the only public HTTP entry. Payment, promotion, and the order web
 | order-service | 8082 | Checkout saga, buyer order list, ownership check |
 | catalog-service | 8083 | Products, cached in Redis |
 | identity-service | 8084 | Profile, addresses, seller applications |
-| cart-service | 8086 | Per-user cart in Redis |
+| cart-service | 8086 | Per-user cart. Redis for 30 minutes, Postgres keeps the copy |
 | payment-service | 8087 | Mock charge, webhook back to order, ledger and payouts |
 | shipping-service | 8088 | Mock shipment after payment succeeds |
 | promotion-service | 8089 | Voucher reserve and release |
@@ -64,7 +64,7 @@ A buyer can list only their own orders. Opening someone else's order id returns 
 | Piece | Port | Used for |
 | --- | --- | --- |
 | Keycloak | 8180 | Realm `marketplace`, users, clients |
-| Postgres | 5432 | One database per service: orders, inventory, payments, shipping, promotions, notifications, reviews, identity |
+| Postgres | 5432 | One database per service: orders, inventory, payments, shipping, promotions, notifications, reviews, identity, carts |
 | MongoDB | 27017 | Catalog products and review documents |
 | Redis | 6379 | Cart, catalog cache, gateway rate limit, recommendations |
 | Kafka | 9092 | Domain events |
